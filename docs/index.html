@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081129">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>PocketMac · 用手机浏览器操作 Mac</title>
+  <meta name="description" content="24 秒看懂 PocketMac 的局域网连接、应用聚焦和 Mac 键盘操作。">
+  <style>
+    :root { font: 16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#f1f6ff;background:#081129 }
+    * { box-sizing:border-box }
+    body { margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(80vw 72vh at 82% 28%,#163576,transparent),#081129 }
+    main { width:min(1080px,92vw,137vh);padding:clamp(18px,4vh,46px) 0 }
+    header,footer,nav { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem }
+    h1 { font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.04em;margin:0 }
+    .time { color:#74eddb;font:600 13px ui-monospace,monospace;letter-spacing:.05em }
+    figure { margin:1.4rem 0 }
+    video { display:block;width:100%;aspect-ratio:16/9;border-radius:clamp(10px,1.6vw,20px);outline:1px solid #b6d5ff38;box-shadow:0 22px 82px #01051862;background:#0c1b38 }
+    figcaption { margin-top:1.2rem;color:#bdd0ec;font-size:.94rem }
+    a { display:inline-flex;align-items:center;min-height:44px;color:#f0f6ff;text-decoration:none;border-radius:11px;padding:.6rem .95rem;background:#dbeaff12;font-size:15px;font-weight:600 }
+    a:first-child { background:#2964ed }
+    a:hover,a:focus-visible { outline:2px solid #74eddb;outline-offset:3px }
+    small { color:#90a7c9 }
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>PocketMac</h1><span class="time">00:24　/　1080P</span></header>
+  <figure>
+    <video controls muted playsinline autoplay preload="metadata" poster="poster.jpg" aria-label="PocketMac 局域网配对、窗口聚焦与键盘输入演示">
+      <source src="pocketmac.mp4" type="video/mp4">
+      <a href="pocketmac.mp4" download>下载演示视频</a>
+    </video>
+    <figcaption>用手机浏览器连接 Mac，聚焦文本编辑窗口，再用网页键盘输入文字。演示采用示例文档，连接信息已打码。</figcaption>
+  </figure>
+  <footer>
+    <nav aria-label="项目链接">
+      <a href="https://github.com/weifuchow/PocketMac#readme">查看 GitHub 项目 ↗</a>
+      <a href="pocketmac.mp4" download>下载 MP4</a>
+    </nav>
+    <small>macOS 15.2+　·　MIT License</small>
+  </footer>
+</main>
+</body>
+</html>
