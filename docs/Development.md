@@ -36,6 +36,10 @@ POCKETMAC_APP=.build/PocketMac-Web.app /bin/zsh Tests/verify-mobile.command
 
 如果根目录的主机已启动且开启局域网，可执行 `./PocketMac-Check.command`。本机端口为 HTTP 48765 和 WebSocket 48767，局域网端口为 HTTP 48766 和 WebSocket 48768。它只访问本机已有监听地址，不扫描网络。延迟数据只反映本机网络栈。真实手机手势、无线画质和系统授权需要在设备上验证。
 
+## 打包通用版
+
+执行 `./DesktopWeb/release.command`，脚本会独立编译 arm64 与 x86_64，合并并进行本地临时签名。解压回验通过后，ZIP 和 SHA-256 文件位于 `.build/releases/`。脚本不会替换已安装的主机，不会执行 Apple 公证或上传操作。
+
 ## 代码索引
 
 | 位置 | 职责 |

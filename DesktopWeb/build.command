@@ -11,7 +11,19 @@ trap 'rm -rf -- "$tmp"' EXIT
 staging="$tmp/PocketMac-Web.app"
 resources="$staging/Contents/Resources"
 mkdir -p "$staging/Contents/MacOS" "$resources"
-/usr/bin/swiftc -O -swift-version 5 -target "$(/usr/bin/uname -m)-apple-macosx15.2" -module-cache-path .build/cache -parse-as-library Sources/HTTP.swift Sources/LAN.swift DesktopWeb/*.swift -o "$staging/Contents/MacOS/PocketMacWeb"
+compile_slice() {
+    /usr/bin/swiftc -O -module-name PocketMacWeb -swift-version 5 -target "$1-apple-macosx15.2" \
+        -module-cache-path .build/cache -parse-as-library \
+        Sources/HTTP.swift Sources/LAN.swift DesktopWeb/*.swift -o "$2"
+}
+binary="$staging/Contents/MacOS/PocketMacWeb"
+if [[ "${POCKETMAC_UNIVERSAL:-0}" == 1 ]]; then
+    compile_slice arm64 "$tmp/arm64"
+    compile_slice x86_64 "$tmp/x86_64"
+    /usr/bin/lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$binary"
+else
+    compile_slice "$(/usr/bin/uname -m)" "$binary"
+fi
 cp DesktopWeb/Info.plist "$staging/Contents/Info.plist"
 cp DesktopWeb/Client/* "$resources/"
 icons="$tmp/PocketMac.iconset"

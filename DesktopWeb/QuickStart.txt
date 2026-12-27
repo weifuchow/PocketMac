@@ -1,0 +1,26 @@
+PocketMac Web  ·  macOS 15.2+  ·  Apple silicon & Intel
+https://github.com/weifuchow/PocketMac
+
+安装
+1. 将解压出的 PocketMac 整个文件夹移到「应用程序」，保留 App 旁的两份 JSON 配置。
+2. 打开 PocketMac-Web.app。无需 Xcode、Node.js 或手机 App。
+3. 本包使用本地临时签名，未经 Apple 公证。若系统提示无法验证开发者，请先核对下载来源与发布页面的 SHA-256。仅在信任应用时，按 Apple 指引处理。不要关闭系统安全防护。
+   https://support.apple.com/zh-cn/102445
+
+连接
+1. 仅在可信局域网中使用。HTTP 与 WebSocket 流量没有加密，请勿暴露公网。
+2. 建议先关闭 Mac 面板的「测试直连」。该开关默认开启，已授权页面可接管当前共享和键鼠。
+3. 用手机浏览器访问面板显示的局域网地址，在 Mac 核对四位数字并同意连接。
+4. 「共享窗口」仅可查看。要控制 Mac，请选择「共享屏幕」，按系统提示选屏，授予辅助功能权限并开启键鼠。
+5. 手机点「应用」选择窗口。聚焦时浏览器仍可能收到整屏。结束后在 Mac 点击「断开」。
+6. ChatGPT 和 Antigravity 支持切换「会话历史」和「话题内容」。飞书支持切换「左侧列表」和「内容详情」。
+
+Quick start
+Move the entire PocketMac folder into Applications, keeping both JSON files beside the app.
+Open PocketMac-Web.app. This ad-hoc build is not notarized by Apple. Verify its source and
+SHA-256 before opening. See https://support.apple.com/102445 for Apple's guidance.
+Use only on a trusted LAN. HTTP and WebSocket traffic is unencrypted. Disable 测试直连 for
+per-connection approval. Visit the LAN address in your phone browser, match the four digits
+and approve on the Mac. 共享窗口 is read-only. For control, choose 共享屏幕, select a screen
+and enable Accessibility and mouse/keyboard control. Focus can still transmit the full screen.
+Disconnect with 断开 when done. Never expose the service to the internet.
