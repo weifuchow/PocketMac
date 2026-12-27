@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>PocketMac Web</string>
+<key>CFBundleIdentifier</key><string>local.pocketmac.desktopweb</string>
+<key>CFBundleExecutable</key><string>PocketMacWeb</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.26.2</string>
+<key>CFBundleVersion</key><string>28</string>
+<key>CFBundleIconFile</key><string>PocketMac.icns</string>
+<key>LSMinimumSystemVersion</key><string>15.2</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>允许同一可信局域网中的浏览器申请连接这台 Mac。</string>
+<key>NSScreenCaptureUsageDescription</key><string>在你确认连接的浏览器中显示你用 macOS 选择器共享的屏幕或窗口。</string>
+</dict></plist>

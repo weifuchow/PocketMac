@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "reconnectMinutes": 30,
+  "stream": {
+    "maxFPS": 30, "motionSide": 1920, "motionQuality": 0.81,
+    "motionMs": 245, "refineMs": 170, "fastHalfScale": true
+  },
+  "defaults": {
+    "crop": false, "fit": "whole", "autoFit": true,
+    "minWidth": 390, "maxWidth": 680, "toolbarMs": 3200,
+    "minAspect": 0.45, "maxAspect": 0.86, "compactWidth": 360,
+    "layout": {
+      "base": {
+        "buttons": [
+          {"action":"history","title":"会话历史"},
+          {"action":"content","title":"话题内容"}
+        ],
+        "position":"bottom", "icons":true, "buttonHeight":44, "fontSize":15, "gap":4,
+        "edgeSwipe":true, "edgeWidth":54, "swipeDistance":68,
+        "inputShortcut":"controlSpace", "spaceSwipe":true, "numberRow":true,
+        "scrollSpeed":1, "historySpeed":1, "zoomStep":2
+      },
+      "compact": {"fontSize":14, "gap":2},
+      "landscape": {"numberRow":false, "buttonHeight":44, "fontSize":14, "gap":6}
+    },
+    "maxSide": 2880, "quality": 0.93, "lossless": true, "refineMs": 210,
+    "views": [
+      {"name":"左侧","x":0,"y":0.4,"width":0.52},
+      {"name":"中间","x":0.5,"y":0.5,"width":0.65},
+      {"name":"右侧","x":1,"y":0.5,"width":0.52}
+    ]
+  },
+  "overrides": {
+    "com.openai.chat": {"quality":0.95,"refineMs":165,"layout":{"base":{"toolbar":"collapsed","initialZoom":1,"scrollSpeed":0.66},"compact":{"scrollSpeed":0.78},"landscape":{"scrollSpeed":1}}},
+    "com.openai.codex": {"quality":0.95,"refineMs":165,"layout":{"base":{"toolbar":"collapsed","initialZoom":1,"scrollSpeed":0.66},"compact":{"scrollSpeed":0.78},"landscape":{"scrollSpeed":1}}},
+    "com.google.antigravity": {"minWidth":500,"quality":0.95,"refineMs":165,"layout":{"base":{"toolbar":"collapsed","initialZoom":1,"scrollSpeed":0.59},"compact":{"scrollSpeed":0.68},"landscape":{"scrollSpeed":1}}},
+    "com.electron.lark": {
+      "windowMode":"main", "minCardWidth":640, "minCardHeight":820,
+      "splitAt":423, "splitOverlap":3,
+      "autoFit":true, "minWidth":974, "maxWidth":974, "fit":"whole",
+      "views":[
+        {"name":"左侧列表","x":0,"y":0,"width":0.44},
+        {"name":"内容详情","x":1,"y":1,"width":0.569}
+      ],
+      "layout":{
+        "base":{
+          "buttons":[{"action":"view0","title":"左侧列表"},{"action":"view1","title":"内容详情"}],
+          "toolbar":"collapsed","position":"bottom","icons":false,
+          "initialZoom":2.286385,"centerX":0,"centerY":0
+        },
+        "landscape":{"initialZoom":1,"centerX":0.5,"centerY":0.5}
+      }
+    },
+    "com.tencent.xinWeChat": {
+      "editorZones":[
+        {"minWidth":390,"maxWidth":599,"minHeight":400,"left":128,"right":15,"bottom":56,"height":84},
+        {"minWidth":600,"maxWidth":8192,"minHeight":400,"left":310,"right":15,"bottom":56,"height":84}
+      ],
+      "views":[{"name":"联系人","x":0,"y":0.4,"width":0.42},{"name":"聊天","x":1,"y":0.55,"width":0.74},{"name":"输入区","x":0.7,"y":1,"width":0.6}]
+    },
+    "com.apple.finder": {"minWidth":520,"views":[{"name":"位置","x":0,"y":0.4,"width":0.36},{"name":"文件","x":1,"y":0.4,"width":0.72}]},
+    "com.apple.TextEdit": {"refineMs":160},
+    "com.apple.Safari": {"minWidth":480},
+    "com.microsoft.VSCode": {"minWidth":640,"quality":0.95,"views":[{"name":"目录","x":0,"y":0.35,"width":0.4},{"name":"代码","x":1,"y":0.33,"width":0.67},{"name":"终端","x":0.65,"y":1,"width":0.68}]}
+  },
+  "apps": {
+    "ChatGPT": {
+      "trigger": "toggleLeft",
+      "x": 102, "y": 23,
+      "width": 260, "wideWidth": 306, "compactUntil": 700,
+      "topicsTop": 284, "topicsFraction": 0.265,
+      "maxScale": 1.55, "openMs": 300, "closeMs": 280
+    },
+    "Antigravity": {
+      "trigger": "toggleLeft",
+      "x": 102, "y": 20,
+      "width": 192, "wideWidth": 192, "compactUntil": 700,
+      "topicsTop": 160, "topicsFraction": 0.18,
+      "maxScale": 2.15, "openMs": 470, "closeMs": 470
+    }
+  }
+}

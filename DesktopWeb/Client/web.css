@@ -1,0 +1,282 @@
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;color:#fff;background:#09132e;font-size:15px;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}body{margin:0;height:100dvh;overflow:hidden}button,select,textarea{font:inherit;color:inherit}button,select{background:#ffffff15;border:0;cursor:pointer;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 17px;transition:background .15s,transform .15s}button:hover,select:hover{background:#ffffff25}button:active{transform:scale(.97)}:focus-visible{outline:3px solid #9dc8ff;outline-offset:3px}button:disabled{cursor:default;opacity:.5}svg:not(#sky){width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}svg.library{position:absolute;width:0!important;height:0!important}[hidden]{display:none!important}
+#sky{width:100%;height:100%;position:fixed;inset:0;z-index:0}
+#top,.brand,.signal,footer,.actions,.shortcuts,#metrics{display:flex;align-items:center}
+#top{position:absolute;inset:0 0 auto;z-index:2;padding:24px 3.1%;gap:18px}.brand{gap:11px;font-size:21px;font-weight:700;letter-spacing:-.7px;margin-right:auto}.logo{height:42px;width:42px;margin:-3px}
+.signal{font-size:13px;gap:8px}.signal i{background:#ffcb70;width:7px;height:7px;border-radius:50%}.signal i.good{background:#7effc3;box-shadow:0 0 10px #69f8b468}#ping{color:#ffffffb8;font-variant-numeric:tabular-nums}
+.icon{height:34px;width:34px;padding:0;border-radius:100px;background:#ffffff12}
+main{isolation:isolate;position:relative;display:grid;height:100%;place-items:center;padding:76px 20px;overflow:auto}
+.card{background:linear-gradient(155deg,#24234496,#171832c4);backdrop-filter:blur(40px) saturate(155%);-webkit-backdrop-filter:blur(40px) saturate(155%);border:1px solid #ffffff42;box-shadow:0 24px 75px #11153745,inset 0 1px #ffffff14;width:min(396px,100%);padding:36px 36px 32px;border-radius:28px;text-align:center;animation:arrive .37s ease-out}
+@keyframes arrive{from{transform:translateY(8px);opacity:0}}
+#macIcon{width:102px;height:84px;margin:0 auto 18px;filter:drop-shadow(0 8px 9px #11063248)}
+.monitor{height:66px;padding:4px;border:1px solid #e3e7ff;border-bottom:6px solid #c9d0e1;border-radius:7px;background:#0e1631}.monitor div{height:100%;border-radius:3px;background:radial-gradient(ellipse 125% 180% at 92% 155%,#a29bff 19%,#584cef 40%,transparent 41%),radial-gradient(ellipse 96% 120% at 82% 99%,#fb8d8e 25%,#ffc28d 45%,transparent 46%),radial-gradient(ellipse 120% 130% at 6% 6%,#a0ecff,#5181fa 46%,#4843dc 47%,#8f80ff 64%,#ffaeab 65%)}.stand{width:48px;height:15px;margin:auto;background:linear-gradient(#76809d,#d4d9e6 80%,#fff 90%,#8792ab);clip-path:polygon(29% 0,71% 0,76% 76%,98% 89%,100% 100%,0 100%,2% 89%,24% 76%)}
+h1{font-size:27px;margin:0 0 8px;letter-spacing:-.6px}#address{color:#e2e7ffca;font-size:14px;font-variant-numeric:tabular-nums}p{color:#e2e7fbcc;font-size:14px;line-height:1.7;margin:17px 0 21px}#description{min-height:46px;display:grid;place-content:center;text-wrap:balance}
+.primary{background:#3478ff;color:white;font-weight:600;box-shadow:inset 0 1px 1px #ffffff38,0 4px 16px #092b9229}.primary:hover{background:#4788ff}.card button,#helpClose{width:100%;height:48px}#digits{font-size:38px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2em;margin:24px 0 2px .2em}#loading{width:40px;height:40px;border-radius:50%;border:3px solid #ffffff44;border-top-color:#fff;animation:spin .9s linear infinite;margin:8px auto 26px}@keyframes spin{to{transform:rotate(360deg)}}footer{position:fixed;bottom:27px;font-size:12px;color:#e4ebffb5;gap:6px}footer svg{width:14px!important}
+#stage,#viewport{position:fixed;inset:0;background:#0e0f12;overflow:hidden}#viewport{display:grid;place-items:center;overflow:auto}#screen{background:#06070a;outline:none;display:block;touch-action:none;user-select:none}#screen.active{cursor:crosshair}#hot{position:fixed;top:0;left:30%;right:30%;height:8px;pointer-events:none}
+nav{display:flex;position:fixed;top:14px;left:50%;align-items:center;gap:4px;background:#14161bd9;border:1px solid #ffffff2b;backdrop-filter:blur(24px);border-radius:17px;padding:6px 8px;transform:translateX(-50%);box-shadow:0 8px 28px #0003;white-space:nowrap;transition:.2s ease;max-width:98vw;overflow:auto}nav.hide{transform:translate(-50%,-130%);opacity:0;pointer-events:none}nav button,nav select{background:transparent;font-size:13px;height:34px;border-radius:10px;padding:0 9px}nav button.on{color:#a9d4ff;background:#3478ff45}nav svg{width:18px!important;height:18px!important}.sep{height:20px;border-left:1px solid #ffffff26;margin:0 3px}.disconnect{color:#ff928b;background:#ff685520}#metrics{font-size:12px;gap:9px;color:#c9d3df;padding:0 8px;font-variant-numeric:tabular-nums}#metrics svg{color:#6ce7ab;width:15px!important}#hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#181b23eb;padding:10px 18px;border-radius:13px;border:1px solid #ffffff20;pointer-events:none}
+dialog{background:#252839;color:#fff;border:1px solid #ffffff32;border-radius:22px;box-shadow:0 16px 64px #0005;padding:26px;width:min(440px,92vw)}dialog::backdrop{background:#080b1b80;backdrop-filter:blur(9px)}h2{margin:0;font-size:21px}ol{padding-left:21px;line-height:1.75;font-size:14px}li+li{margin-top:9px}textarea{display:block;background:#151721;width:100%;border:1px solid #ffffff29;padding:12px;border-radius:9px;resize:vertical}.shortcuts,.actions{gap:6px;margin-top:16px;flex-wrap:wrap}.shortcuts button{font-size:13px;padding:6px 10px;border-radius:7px}.actions{justify-content:flex-end;margin-top:24px}
+@media(max-height:560px){#top{padding:12px 3%}.card{padding:22px 28px}#macIcon,footer{display:none}main{padding:62px 16px 16px}#description{margin:12px 0}}
+@media(max-width:620px){.card{padding-left:23px;padding-right:23px}#ping,.sep,#fps,nav button span{display:none}#top{gap:10px}.brand{font-size:18px}}
+
+/* Touch layout uses the visible part of Safari, including its dynamic toolbars. */
+:root{--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px)}
+.version{opacity:.8;border-left:1px solid #ffffff40;padding-left:9px;margin-left:3px}
+.touchOnly,#touchMenu:not([open]){display:none}
+body.touch{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+.touch #top{padding:max(calc(var(--safeT) + 10px),16px) max(calc(var(--safeR) + 12px),18px) 10px max(calc(var(--safeL) + 12px),18px)}
+.touch .icon{width:44px;height:44px}
+.touch main{padding:calc(80px + var(--safeT)) max(20px,var(--safeR)) calc(60px + var(--safeB)) max(20px,var(--safeL));align-items:safe center}
+.touch footer{bottom:calc(16px + var(--safeB));text-align:center}
+.touch .card{width:min(100%,382px);padding:29px 24px 24px}
+.touch #stage{position:absolute;inset:auto;top:var(--vt,0);left:var(--vl,0);height:var(--vh,100dvh);width:var(--vw,100vw);display:flex;flex-direction:column;min-height:0;isolation:isolate;overflow:hidden;background:#0b0d12;color:#f3f6ff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL)}
+.touch #stage.editing{padding-bottom:0}
+.touch #stage.editing #hint{bottom:auto;top:calc(var(--safeT) + 6px)}
+.touch #stage:not(.editing) #hint{bottom:auto;top:calc(54px + var(--safeT))}
+.touch #stage.immersive #hint{top:calc(6px + var(--safeT))}
+.touch #stage button{white-space:nowrap}
+.touch #stage :is(button,select){touch-action:manipulation;min-height:44px;font-weight:500;-webkit-tap-highlight-color:transparent}
+.touch #tools,.touch #hot{display:none}
+.touch #touchBar{display:flex;flex:none;height:52px;align-items:center;padding:0 6px;gap:1px;background:#151820;border-bottom:1px solid #ffffff0f}
+.touch #touchBar button{min-width:44px;padding:0 7px;background:transparent;font-size:14px;gap:5px}
+.touch #touchBar button:active{background:#ffffff23}
+#touchControl i{width:7px;height:7px;border-radius:50%;background:#f1c278}
+#touchControl.on i{background:#59e7ab}
+#touchControl b{font-size:14px;font-weight:550;white-space:nowrap}
+#touchStats{flex:1;min-width:0;color:#aeb6c8;white-space:nowrap;overflow:hidden;font:12px ui-monospace,monospace;letter-spacing:-.35px}
+.touch #touchBar #zoom{font-variant-numeric:tabular-nums;min-width:70px}
+.touch #viewport{position:relative;inset:auto;display:block;overflow:hidden;flex:1 1 0%;min-height:0;background:#050608;touch-action:none;overscroll-behavior:none;isolation:isolate}
+.touch #screen{position:absolute;inset:0 auto auto 0;transform-origin:0 0;will-change:transform;-webkit-user-drag:none;-webkit-touch-callout:none}
+#miniMap{position:absolute;right:9px;bottom:9px;height:38px;border:1px solid #ffffff6b;border-radius:5px;background:#0b102882;pointer-events:none;overflow:hidden}
+#miniMap span{position:absolute;box-shadow:inset 0 0 0 1.5px #a7d6ff;background:#67b9ff54;border-radius:2px}
+#cursorDot{position:absolute;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:100%;background:#268cff6b;border:2px solid white;box-shadow:0 0 0 1px #002564,0 1px 6px #0008;pointer-events:none}
+.touch #padBlock{display:flex;flex-direction:column;margin:0;flex:0 0 var(--pad-height,150px);min-height:0;background:#101219;padding:6px 10px 0;gap:5px}
+.mouseKeys,.typingRow,.sheetRow,.sheetTitle,.choices,#quickRow{display:flex;align-items:center;gap:6px}
+#pad{position:relative;flex:1;min-height:0;display:grid;place-items:center;border-radius:20px;overflow:hidden;touch-action:none;background:radial-gradient(#ffffff1c .85px,transparent 1px) center/15px 15px,linear-gradient(145deg,#262a36,#1b1f29);box-shadow:inset 0 0 0 1px #ffffff14}
+#padBlock.holding #pad{box-shadow:inset 0 0 0 2px #5798ff}
+.cross{width:22px;height:22px;border-radius:50%;border:1px solid #b4c0df33;pointer-events:none;display:grid;place-items:center}
+.cross::before{content:"";border-radius:50%;width:4px;height:4px;background:#bed7ff66}
+.mouseKeys{gap:6px;padding-bottom:5px}
+.mouseKeys button{flex:1;min-height:44px!important;background:#242832;font-size:15px}
+.mouseKeys #holdKey[aria-pressed=true]{background:#2465e7}
+.touch #reopen{display:flex;position:absolute;top:max(var(--safeT),4px);right:max(var(--safeR),8px);z-index:3;border-radius:24px;padding:0 14px;background:#11161da8;letter-spacing:2px;backdrop-filter:blur(12px)}
+.touch #stage.immersive #touchBar,.touch #stage.editing #touchBar{display:none}
+.touch #stage.immersive #reopen{display:flex}
+.touch #touchEditor{display:block;flex:none;background:#161923;border-top:1px solid #ffffff24;padding:5px 8px 7px}
+#quickRow{overflow:auto;scrollbar-width:none;gap:5px;overscroll-behavior-x:contain}
+#quickRow button{flex:none;font-size:14px;min-width:44px;border-radius:9px;padding:6px 9px}
+.typingRow{margin-top:5px;gap:5px}
+.typingRow button{padding:0 10px;white-space:nowrap}
+.touch #hint{font-size:13px;bottom:calc(12px + var(--safeB));width:max-content;max-width:90%;padding:9px 14px;line-height:1.5;text-align:center;z-index:6}
+#touchMenu{max-height:calc(95dvh - var(--safeB));overflow:auto;width:min(430px,96vw);padding:17px 18px 20px;background:#1c202a}
+.sheetTitle,.sheetRow{justify-content:space-between;font-size:14px}
+.sheetTitle h2{font-size:19px}.sheetTitle button{background:none;padding:10px;width:44px}
+.sheetRow{margin-top:12px}.choices{border-radius:12px;padding:3px;background:#0c1019;gap:0}
+.choices button{padding:0 12px;min-width:52px;background:none;color:#b5bfd0;border-radius:10px;font-size:14px}
+.choices button[aria-pressed=true]{background:#315fae;color:white}
+#touchMenu p{margin:12px 0 0;font-size:13px;line-height:1.55}
+#sensitivity{width:58%;accent-color:#77acff}
+.touch button:active{filter:brightness(1.3)}
+@media(max-width:365px){.touch #touchStats{font-size:11px}.touch #touchBar button{padding:0 7px}.choices button{padding:0 8px}}
+@media(max-height:520px) and (orientation:landscape){
+  .touch #top{padding-top:6px}.touch main{padding:50px max(20px,var(--safeR)) 8px max(20px,var(--safeL))}
+  .touch .card{padding:15px 21px}.touch #description{min-height:0;font-size:13px;margin:10px 0 13px}
+  .touch #heading{font-size:21px}.touch #digits{font-size:26px;margin-top:8px}
+  .touch #loading{display:none}.touch #touchBar{height:46px}.touch #touchStats{padding-left:8px}
+}
+
+/* Leave the desktop unobstructed until a tool is explicitly opened. */
+#touchBar #padToggle[aria-pressed=true]{background:#28548a;color:#d4eaff}
+#touchBar #touchKeys{color:#a8d0ff}
+#touchBar button[aria-disabled=true]{opacity:.58}
+#touchEditor button:disabled{opacity:.45}
+#touchEditor #quickRow{touch-action:pan-x;padding-right:12px}
+#touchEditor #quickRow button{touch-action:pan-x}
+#touchEditor .typingRow{min-width:0}
+#touchEditor .typingRow button{flex:none;padding:0 9px;font-size:14px;min-width:44px}
+#touchEditor #hideKeys{background:transparent}
+#touchEditor #returnKey{font-weight:600;min-width:63px}
+#desktopCapture{position:fixed;width:1px;height:1px;left:50%;top:50%;margin:0;padding:0;opacity:0;pointer-events:none;resize:none;font-size:16px}
+.touch #desktopCapture{display:none}
+#inputPanel{max-height:90dvh;overflow-y:auto}
+#inputPanel .shortcuts{max-height:min(29dvh,170px);overflow-y:auto}
+#inputError{margin:10px 0 0;color:#ffbdb2}
+@media(max-width:420px){.touch #touchStats{font-size:11px}.touch #touchBar button{padding:0 5px}}
+@media(max-width:359px){.touch #touchKeys span,.touch #touchStats{display:none}.touch #touchBar{justify-content:space-between}#touchEditor .typingRow button{padding:0 6px}.typingRow{gap:3px}}
+@media(max-height:520px) and (orientation:landscape){
+  .touch #touchEditor #quickRow{width:100%}
+  .touch #touchEditor .typingRow{margin-top:0}
+}
+
+#checkInfo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;text-align:center;background:#101728;z-index:2}
+#checkInfo p{max-width:310px;margin:0}
+#checkReport{font-size:16px;color:#83dfbc}
+#stage.checking :is(#screen,#cursorDot,#miniMap,#padToggle,#zoom,#touchMore,#stop,#fitMode,#full,#quality){display:none}
+#stage.checking #tools{z-index:5}
+.touch #touchEditor{display:block;background:#151822;padding:4px 6px max(4px,var(--safeB))}
+.touch #touchEditor .typingRow{margin:0;gap:4px}
+.touch #touchEditor .typingRow button{padding:0 6px;min-width:38px;min-height:40px;font-size:14px;border-radius:10px}
+#touchEditor #inputSource{background:#234883;color:#d5e8ff}
+#touchEditor #returnKey{min-width:57px}
+.touch #touchEditor .typingRow button:active,.touch #touchEditor #inputSource:active{background:#397fff;color:#fff}
+@media(max-width:355px){#touchEditor #keyStatus{position:absolute;width:1px;height:1px;clip-path:inset(50%)}}
+#touchEditor #extraKeys[aria-expanded=true]{background:#27579e}
+#touchEditor .typingRow #spaceKey{min-width:52px;flex:2.4;touch-action:none}
+#touchEditor #quickRow{margin-bottom:4px}
+#touchEditor #quickRow button{min-height:38px}
+#touchEditor #keyStatus{flex:0 1 42px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#9dd5b6;text-align:center}
+#touchEditor #keyStatus.error{color:#ffae9f}
+#miniKeys{display:grid;gap:4px;padding:1px 0 4px;touch-action:manipulation}
+#miniKeys div{display:flex;justify-content:center;gap:4px}
+#miniKeys div.inset{padding-inline:5%}
+.touch #touchEditor #miniKeys button{padding:0;flex:1;min-width:0;min-height:var(--key-height,clamp(32px,4.55dvh,40px));border-radius:8px;font-size:18px;background:#343947;color:white;line-height:1}
+.touch #touchEditor #miniKeys button.special{background:#252a37;flex:1.45;font-size:15px}
+.touch #touchEditor #miniKeys button[aria-pressed=true],.touch #touchEditor #miniKeys button:active{background:#397fff}
+.touch #stage.editing #hint{font-size:12px;padding:6px 10px;max-width:94%}
+@media(max-height:480px) and (orientation:landscape){
+  #miniKeys{gap:3px;max-width:640px;margin:auto}
+  .touch #touchEditor #miniKeys button{min-height:29px;font-size:16px}
+  .touch #touchEditor .typingRow{max-width:640px;margin:auto}
+  .touch #touchEditor .typingRow button{min-height:35px}
+  #checkInfo{gap:4px}#checkInfo h2{font-size:16px}#checkInfo p{font-size:12px}
+}
+@media(max-width:369px){
+  .touch #touchEditor .typingRow{gap:3px}
+  .touch #touchEditor .typingRow button{font-size:13px;min-width:32px;padding-inline:5px}
+  #touchEditor #returnKey{min-width:47px}
+}
+
+/* Focus uses the existing top bar. The picker never covers a live touch target. */
+.touch #touchBar #focusApp{gap:5px;color:#c6dafe;max-width:114px;padding:0 9px}
+#focusApp span{overflow:hidden;text-overflow:ellipsis;font-weight:550}
+#focusApp svg{flex:none;width:18px;height:18px}
+#focusApp[aria-pressed=true]{background:#214578!important;color:#e4f1ff!important}
+#stage.checking #focusApp,#stage.focused #touchStats{display:none}
+.touch #stage.focused #touchBar{justify-content:space-between}
+#stage.focused #focusApp{flex:1;min-width:44px}
+#focusPaused{display:grid;flex:1;align-content:center;text-align:center;padding:12px;gap:16px}
+.touch #stage.blocked #viewport{display:none}
+#focusPaused button{margin:4px}
+#appMenu{width:min(440px,96vw);padding:13px 16px max(18px,var(--safeB));max-height:min(78dvh,640px);overscroll-behavior:contain;background:#181c26;border-color:#ffffff23}
+#appMenu .sheetTitle button{border-radius:50%;background:#ffffff0c}
+#appMenu .appCaption{display:flex;align-items:center;justify-content:space-between;margin:6px 0 0 4px;font-size:13px;color:#aab7cb}
+#cardCount{flex:1}
+#expandWindows,#reloadApps{padding:0 8px;min-height:42px;white-space:nowrap;background:none;color:#8dbbff}
+#appMenu p{margin:12px 4px 0;font-size:13px;line-height:1.5;color:#aab7cb}
+#appMenu #appNotice{color:#ffd69e}#appNotice:empty{display:none}
+#appItems{display:grid;gap:6px}
+#appMenu .windowChoice{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:12px;min-width:0;padding:10px 14px;min-height:56px;background:#242a37}
+#appMenu .windowChoice[aria-pressed=true]{background:#203f71;box-shadow:inset 0 0 0 1px #569eff}
+#appMenu .windowChoice:active{background:#2a5087}
+.windowChoice strong{flex:1;text-align:left;font-size:15px;font-weight:550;text-overflow:ellipsis;overflow:hidden}
+.windowChoice small{font-size:12px;color:#bbd4fa}
+#allScreen{margin-top:12px}
+#allScreen svg{width:42px;height:24px;color:#bad7ff}
+.windowBox{position:relative;display:block;width:42px;height:27px;background:#101521;border:1px solid #9baeca91;border-radius:4px;overflow:hidden;flex:none}
+.windowBox i{position:absolute;border-radius:2px;background:#79b0ffba;border:1px solid #b6d3ff}
+.touch #stage.editing #viewport{overflow:clip}
+@media(max-width:465px){
+  .touch #stage #touchBar:not(:has(#focusApp[hidden])) #touchStats{display:none}
+  .touch #stage #touchBar{justify-content:space-between}
+  .touch #stage #touchBar #touchKeys span,.touch #stage #touchBar #zoom svg{display:none}
+  .touch #stage #touchBar #zoom{min-width:44px}
+  .touch #stage #touchBar #focusApp{flex:1;max-width:112px}
+}
+@media(max-width:369px){
+  .touch #stage #touchBar #focusApp{padding:0 5px}
+  .touch #stage #touchBar #touchControl b{font-size:12px}
+  .touch #stage #touchBar #focusApp[aria-pressed=true] svg{display:none}
+}
+#adaptPanel{padding:12px 0 0}
+#adaptWindow{width:100%;font-size:15px}
+#appMenu #adaptPanel p{margin-top:7px;font-size:12px}
+.touch #stage.editing.tight #hint{max-height:25px;overflow:hidden;padding-block:3px;top:0}
+.touch #stage #touchBar #touchStats{pointer-events:none}
+
+.touch #stage.blocked #touchEditor{display:none}
+#focusPaused{overflow:auto;align-content:safe center;gap:10px}
+#focusPaused p{max-width:305px;margin:0 auto;line-height:1.55;color:#b6c1d6}
+#pausedName{overflow-wrap:anywhere}
+#focusPaused button{min-width:112px}
+
+#coverNotice{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:calc(58px + var(--safeT));display:flex;align-items:center;gap:6px;max-width:96%;width:max-content;border:1px solid #ffffff30;background:#212634f7;box-shadow:0 4px 20px #0004;padding:4px 4px 4px 12px;border-radius:14px;font-size:13px}
+#coverNotice button{min-height:38px;padding:0 10px;font-size:13px;flex:none}
+#coverNotice #coverDesktop{background:#284878;color:#e7f4ff}
+#coverNotice #dismissCover{font-size:20px;background:none}
+#stage.editing #coverNotice,#stage.immersive #coverNotice{top:calc(6px + var(--safeT))}
+
+/* Phone layout. Keep the canvas stable as the floating bar collapses. */
+.touch #stage:is(.phone,.chatWindow):not(.editing):not(.blocked) #touchBar{position:absolute;z-index:4;top:calc(var(--safeT) + var(--nav-top,0px) + 5px);left:calc(var(--safeL) + 5px);right:calc(var(--safeR) + 5px);margin:auto;max-width:550px;height:49px;padding:2px 4px;border-radius:17px;background:#131823ed;backdrop-filter:blur(18px);border:1px solid #ffffff20;box-shadow:0 8px 22px #0004}
+.touch #stage.phone #touchBar button{padding-inline:5px}
+.touch #stage.phone #touchBar #focusApp{padding-inline:7px}
+.touch #stage #reopen{left:50%;right:auto;top:calc(var(--safeT) + var(--nav-top,0px));transform:translateX(-50%);background:none;letter-spacing:0;backdrop-filter:none;border-radius:14px;touch-action:none;align-items:flex-start;padding:0 10px}
+#reopen span{margin-top:3px;height:6px;width:55px;border-radius:9px;background:#e1e9ff;box-shadow:0 0 0 4px #121928b8,0 2px 12px #0006}
+#reopen b{display:none}
+#appMenu{width:min(448px,97vw);max-height:calc(var(--vh,100dvh) - var(--safeT) - var(--safeB) - 18px);overflow:auto;border-radius:24px;padding:12px 16px 18px;background:#151a25;color:#f6f8fc;box-shadow:0 24px 50px #0005}
+#appMenu .layoutChoice{display:flex;gap:3px;background:#0b0f18;border-radius:14px;padding:4px;margin-top:10px}
+#appMenu .layoutChoice button{flex:1;min-width:0;border-radius:11px;font-size:15px;background:none;color:#a7b5c8;padding:0 7px}
+#appMenu .layoutChoice button[aria-pressed=true]{background:#30405c;color:white;box-shadow:0 1px 4px #0003}
+#appMenu #layoutInfo{margin:8px 3px 2px;min-height:38px}
+#appMenu #appItems{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px 12px;padding:0 16px 6px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#52617a transparent}
+#appMenu #appItems:empty{display:none}
+#appItems .windowCard{flex:0 0 46%;scroll-snap-align:start;display:grid;grid-template-columns:1fr auto;grid-template-rows:42px auto 20px 46px;align-items:center;justify-items:start;min-width:134px;padding:12px;gap:5px 6px;overflow:hidden;border-radius:18px;background:#232b3a;color:#f8faff;text-align:left;border:1px solid #ffffff0d;touch-action:pan-x pan-y}
+#appItems .windowCard[aria-pressed=true]{background:#1c3352;border-color:#6caaff}
+#appItems .windowCard:active{background:#283b56}
+.windowCard .appIcon{width:42px;height:42px;border-radius:11px}
+.windowCard strong,.windowCard .windowBox,.windowCard>span{grid-column:1/-1}
+.windowCard strong{margin-top:4px;overflow:hidden;text-overflow:ellipsis;font-size:16px;max-width:100%;min-width:0}
+.windowCard small,.windowCard>span{font-size:12px;font-weight:500;color:#b2bed3;font-variant-numeric:tabular-nums}
+.windowCard small{color:#95c4ff}
+.windowCard .windowBox{width:100%;height:44px;border:0;border-radius:6px;background:#101620}
+.windowCard .windowBox i{background:#618cce80;border-color:#7cacff}
+#appMenu #adaptPanel{margin:8px 0}
+#appMenu #adaptPanel button{padding:8px 12px}
+@media(max-height:540px){
+ #appItems .windowCard{flex-basis:35%;grid-template-rows:36px auto 18px}
+ .windowCard .appIcon{width:33px;height:33px}
+ .windowCard .windowBox{display:none}
+}
+@media(max-width:370px){
+ #touchMenu .choices button{min-width:40px;padding-inline:8px}
+ #touchMenu .sheetRow{font-size:13px}
+ #appItems .windowCard{padding:10px}
+ .windowCard .appIcon{width:35px;height:35px}
+}
+#appMenu #openReader{display:flex;width:100%;margin-top:10px;font-weight:600;background:#225cba;color:white}
+#appMenu #readInfo{color:#aec6e4}
+#reader[open]{position:fixed;inset:0;margin:auto;width:100%;max-width:100%;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;background:#131721;color:#f5f7ff;border:0;border-radius:0;padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL);overflow:hidden;box-sizing:border-box}
+#reader header,#readingControl,#readingFoot{display:flex;align-items:center;justify-content:space-between;flex:none;padding:5px 12px;gap:6px}
+#reader header{border-bottom:1px solid #ffffff1a;font-size:16px}
+#reader button{min-width:44px;color:#a6ccff;border-radius:12px;padding:6px 11px;font-size:15px}
+#reader header button{background:none}
+#readingControl output{font-size:13px;color:#abb6cc;flex:1}
+#readingControl button{font-size:16px;font-weight:600}
+#readingBody{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;touch-action:pan-y;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;padding:6px 21px 22px;line-height:1.78;outline:none;letter-spacing:.005em}
+#readingBody p{font-size:inherit;line-height:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 auto .9em;max-width:40em;color:#f1f3fb}
+#readSize{font-size:14px;font-variant-numeric:tabular-nums;text-align:center;min-width:2ch}
+#readingBody .readEmpty{margin:15vh auto 0;text-align:center;color:#acb9d1}
+#readingFoot{border-top:1px solid #ffffff1a;padding:10px 18px}
+#readingFoot button{width:100%;background:#26374e;color:#e1eeff}
+
+/* A separate strip keeps the Mac title bar and message composer tappable. */
+.touch #chatDock{display:flex;align-items:center;flex:none;gap:var(--nav-gap,3px);background:#141a25;border-top:1px solid #ffffff17;padding:4px 6px;justify-content:center}
+.touch #stage #chatDock button{flex:1 1 0;min-width:44px;max-width:220px;height:var(--nav-height,44px);min-height:44px;background:transparent;color:#ccd6e8;padding:0 6px;gap:4px;border-radius:12px;font-size:var(--nav-font,14px);font-weight:550}
+.touch #chatDock span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.touch #stage.navTop:not(.editing){--nav-top:calc(var(--nav-height,44px) + 9px)}
+.touch #stage.navTop #chatDock{order:-1;border-top:0;border-bottom:1px solid #ffffff17}
+.touch #stage #chatDock.noIcons svg{display:none}
+#chatActions button{gap:5px}
+#chatActions svg{width:17px;height:17px}
+.touch #stage #chatDock [aria-pressed=true]{background:#294574;color:#e8f2ff}
+.touch #stage #chatDock button:active{background:#364764}
+.touch #stage #chatDock svg{width:18px;height:18px;flex:none}
+.touch #stage.editing #chatDock{display:none}
+.touch #stage.chatWindow:not(.editing) #hint{top:auto;bottom:calc(var(--safeB) + var(--nav-height,44px) + 17px);max-width:94%;width:max-content;text-align:center;font-size:13px;white-space:normal}
+#readingFoot #readSide{width:auto;flex:none}
+.touch #panelNav{flex:none;display:flex;align-items:center;justify-content:center;padding:0 6px;gap:4px;background:#141a25}
+.touch #stage #panelNav button{position:relative;flex:1;max-width:160px;min-width:0;background:transparent;color:#adb9ce;padding:0 4px;font-size:14px}
+.touch #stage #panelNav [aria-pressed=true]{color:#ecf4ff;font-weight:650}
+.touch #panelNav [aria-pressed=true]::after{content:"";position:absolute;bottom:0;height:3px;width:28px;border-radius:3px;background:#7bafff}
+.touch #stage.editing #panelNav{display:none}
+#appViews .choices{min-width:0;max-width:75%}
+#appViews button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:9px}
+#resolution{font-variant-numeric:tabular-nums;color:#b9c9e5}

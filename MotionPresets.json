@@ -1,0 +1,14 @@
+{
+  "daily": {
+    "maxFPS": 30, "motionQuality": 0.81, "motionMs": 245, "refineMs": 170,
+    "motionSide": 1920, "fastHalfScale": true
+  },
+  "weak": {
+    "maxFPS": 24, "motionQuality": 0.74, "motionMs": 320, "refineMs": 260,
+    "motionSide": 1920, "fastHalfScale": true
+  },
+  "original": {
+    "maxFPS": 30, "motionQuality": 0.81, "motionMs": 180, "refineMs": 240,
+    "motionSide": 1920, "fastHalfScale": true
+  }
+}
