@@ -145,6 +145,13 @@ const TouchGeometry=(()=>{
     }
     return {cards,count:groups.size};
   }
+  // Safari toolbar animations change height; a split view or rotation
+  // changes width. Ignore small jitter, zoom and temporary editing layouts.
+  function needsRefit(oldWidth,wasPortrait,w,h){
+    if(!oldWidth||Math.min(w,h)<200)return false;
+    if(wasPortrait!==(w<h))return true;
+    return w<h&&Math.abs(w-oldWidth)>=Math.max(36,oldWidth*.1);
+  }
   function layoutModeFor(render,w,h){
     return w>h?'landscape':w<=(render?.compactWidth??360)?'compact':'base';
   }
@@ -161,7 +168,7 @@ const TouchGeometry=(()=>{
       return ['keyboard','more','fit'].includes(action);
     });
   }
-  return {appCards,paneViews,layoutModeFor,layoutFor,dockItems,railState,visibleRail,historyHit,readingScale,clamp,layout,viewport,screenRect,midpoint,clip,location,distance,mid,decide,padHeight,glide};
+  return {appCards,paneViews,needsRefit,layoutModeFor,layoutFor,dockItems,railState,visibleRail,historyHit,readingScale,clamp,layout,viewport,screenRect,midpoint,clip,location,distance,mid,decide,padHeight,glide};
 })();
 if(typeof module!=='undefined')module.exports=TouchGeometry;
 
@@ -277,6 +284,7 @@ function createTouch(){
     $('readSide').hidden=!chat||!readKind;
     dock.setAttribute('aria-label',(chatKind||appName||'应用')+' 窗口');
   }
+  let mobileDisplay=false,displayWidth=0;
   let preferPhone=readSetting('layout')!=='window',phone=false,logicalWidth=0;
   let readSize=['fit','smart','big'].includes(readSetting('readSize'))?readSetting('readSize'):'default';
   const effectiveSize=()=>readSize==='default'?(render?.fit==='whole'||(chat&&!render?.fit)?'fit':'smart'):readSize;
@@ -285,7 +293,9 @@ function createTouch(){
   function layoutOptions(){
     $('phoneMode').setAttribute('aria-pressed',String(preferPhone));
     $('windowMode').setAttribute('aria-pressed',String(!preferPhone));
-    $('layoutInfo').textContent=preferPhone?'竖屏选中应用后临时收窄 Mac 窗口，退出聚焦时恢复。':'保留 Mac 窗口原来的宽度，双指捏合可放大。';
+    $('desktopLabel').textContent=mobileDisplay?'整个扩展屏':'整个桌面';
+    $('sourceTitle').textContent=mobileDisplay?'手机扩展屏':'桌面设置';
+    $('layoutInfo').textContent=mobileDisplay?'当前只共享手机扩展屏。切换布局保留窗口尺寸，可双指缩放。':preferPhone?'竖屏选中应用后临时收窄 Mac 窗口，退出聚焦时恢复。':'保留 Mac 窗口原来的宽度，双指捏合可放大。';
     for(const [key,id] of [['fit','readFit'],['smart','readSmart'],['big','readBig']])
       $(id).setAttribute('aria-pressed',String(effectiveSize()===key));
     $('autoTools').setAttribute('aria-pressed',String(autoTools));
@@ -323,12 +333,18 @@ function createTouch(){
     autoTools=enabled;storeSetting('autoTools',enabled);layoutOptions();menu.close();
     full(false);armTools();
   }
+  let fittedWidth=0;
   function rotateLayout(){
     clearTimeout(rotationTimer);
     rotationTimer=setTimeout(()=>{
       if(!phone||sidebar||panelRect||!ready()||typing||document.hidden||!stream||!enabled||apps.open||menu.open||reader.open||gesture)return;
-      const vertical=port.clientWidth<port.clientHeight;
-      if(portrait!==null&&vertical!==portrait){portrait=vertical;pick('layout')}
+      if((vv?.scale??1)!==1||padOpen||holding||inertia)return;
+      const w=port.clientWidth,h=port.clientHeight;
+      if(portrait!==null&&TouchGeometry.needsRefit(fittedWidth,portrait,w,h)){
+        const rotated=portrait!==(w<h);
+        portrait=w<h;fittedWidth=w;
+        pick(rotated?'layout':'refit');
+      }
     },420);
   }
 
@@ -469,6 +485,11 @@ function createTouch(){
   }
   function applyFocus(m){
     if(!m)return;
+    displayWidth=m.mobileDisplay&&Number.isFinite(m.displayWidth)?m.displayWidth:0;
+    if(mobileDisplay!==!!m.mobileDisplay){
+      mobileDisplay=!!m.mobileDisplay;layoutOptions();
+      $('adaptPanel').hidden=mobileDisplay||!m.app||!!m.blocked;
+    }
     const follow=m.reply&&!m.error&&!m.blocked&&selectedID&&selectedID===m.window&&m.app===appName&&
       railFlight&&!!m.sidebar===(railFlight==='sidebar')?railNext:'';
     if(m.reply||m.scope!==scope)cancelRail();
@@ -485,7 +506,7 @@ function createTouch(){
     closeReader();readKind=m.reader||'';
     $('openReader').hidden=$('readInfo').hidden=!readKind||!!m.blocked;
     $('openReader').textContent=readKind+' · 手机阅读';
-    $('adaptPanel').hidden=!m.app||m.blocked;
+    $('adaptPanel').hidden=mobileDisplay||!m.app||!!m.blocked;
     $('adaptWindow').textContent=m.narrow?'恢复原宽度':'适配手机宽度';
     $('adaptWindow').onclick=()=>m.narrow&&phone?layoutMode(false):pick(m.narrow?'original':'narrow');
     const r=m.rect;
@@ -529,7 +550,10 @@ function createTouch(){
     if(viewChanged||phone!==oldPhone){
       smart=phone;
       if(!phone){immersive=false;stage.classList.remove('immersive');ratio=1}
-      if(changed||phone!==oldPhone)portrait=port.clientWidth<port.clientHeight;
+      if(changed||phone!==oldPhone){
+        portrait=port.clientWidth<port.clientHeight;
+        fittedWidth=port.clientWidth;
+      }
     }
     region=showPanel?panelRect:mainRect;
     scope=m.scope;appName=m.app||'';blocked=!!m.blocked;
@@ -635,7 +659,7 @@ function createTouch(){
   apps.addEventListener('close',()=>{appRows=[];expanded=false;$('appItems').replaceChildren?.()});
   $('focusApp').onclick=()=>{
     if(!active||switching||!stream)return;
-    stopRecovery();release();$('allScreen').setAttribute('aria-pressed',String(!scoped()));
+    layoutOptions();stopRecovery();release();$('allScreen').setAttribute('aria-pressed',String(!scoped()));
     appRows=[];expanded=false;$('expandWindows').hidden=true;
     $('cardCount').textContent='正在获取应用…';
     $('appItems').replaceChildren();apps.showModal();loadApps();
@@ -807,13 +831,14 @@ function createTouch(){
     deferSize();
   }
   function resetView(){
+    if(mobileDisplay){mobileDisplay=false;displayWidth=0;layoutOptions()}
     cancelRail();
     render=null;ui={};startView=breakpoint='';settleUntil=0;chatKind='';mainRect=panelRect=null;showPanel=chat=sidebar=false;syncDock();
     closeReader();readKind='';$('openReader').hidden=$('readInfo').hidden=true;
     cancel();lastTap=null;closeEditor(false);resetPicker();stopAnchor();
     stopRecovery();lastUse=-Infinity;retried=false;loss=selectedID='';editor.inert=false;
     scope=0;appName='';region=screenRect;blocked=false;
-    clearTimeout(toolsTimer);clearTimeout(rotationTimer);phone=smart=false;portrait=null;stage.classList.remove('phone');
+    clearTimeout(toolsTimer);clearTimeout(rotationTimer);phone=smart=false;portrait=null;fittedWidth=0;stage.classList.remove('phone');
     canvas.style.clipPath='none';stage.classList.remove('blocked','focused');
     $('focusPaused').hidden=true;$('focusApp').hidden=true;$('adaptPanel').hidden=true;
     $('focusApp').setAttribute('aria-pressed','false');$('focusApp').setAttribute('aria-label','聚焦应用');
@@ -900,7 +925,9 @@ function createTouch(){
   }
   function coast(g){
     const from=performance.now();
-    if(from-g.lastTime>75||Math.hypot(g.vx,g.vy)<.24)return;
+    // Keep the fling thresholds in phone points even on a wide Mac screen.
+    const gain=g.coastGain??1;
+    if(from-g.lastTime>75||Math.hypot(g.vx,g.vy)<.24*gain)return;
     let last=from;
     function step(now){
       inertia=0;
@@ -909,7 +936,7 @@ function createTouch(){
       last=now;
       const dx=TouchGeometry.glide(g.vx,elapsed),dy=TouchGeometry.glide(g.vy,elapsed);
       g.vx=dx.speed;g.vy=dy.speed;
-      if(Math.hypot(g.vx,g.vy)<.045)return;
+      if(Math.hypot(g.vx,g.vy)<.045*gain)return;
       wheel={...g.focus,dx:dx.delta,dy:dy.delta,mods:0};
       flush();
       inertia=requestAnimationFrame(step);
@@ -933,7 +960,7 @@ function createTouch(){
     if(!enabled||connection!=='live'||!box||blocked||switching||settling()||reader.open||stage.classList.contains?.('checking'))return;
     if(e.cancelable)e.preventDefault();
     clearTimeout(longTimer);
-    const braking=(sidebar||showPanel)&&!!inertia;
+    const braking=(mobileDisplay||sidebar||showPanel)&&!!inertia;
     cancelTap();stopGlide();armTools();
     const points=fingers(e),a=points[0];
     if(points.length>2){cancel();return}
@@ -1014,8 +1041,9 @@ function createTouch(){
         g.mode='scroll';g.focus=g.pos;g.vx=g.vy=0;
       }
       else if(ratio>1.015)g.mode='pan';
-      else if(scoped()){
+      else if(scoped()||mobileDisplay){
         g.mode='scroll';g.focus=g.pos;g.vx=g.vy=0;
+        if(mobileDisplay&&!scoped())g.horizontal=Math.abs(horizontal)>Math.abs(vertical)*1.35;
       }
       else{
         flush();input('down',{...g.pos,button:0,count:1});g.mode='drag';
@@ -1029,10 +1057,13 @@ function createTouch(){
       moveTo({x:clamp(pointer.x+dx*factor/units),y:clamp(pointer.y+dy*factor*aspect/units)});
     }else if(g.mode==='scroll'){
       const dt=Math.max(8,performance.now()-g.lastTime);
-      const factor=g.listScale?g.listScale*(ui.historySpeed??1):clamp(1.05/region.w,1,2.2)*(ui.scrollSpeed??1);
+      const scale=mobileDisplay&&displayWidth>0?clamp(displayWidth/box.width,0.5,3):clamp(1.05/region.w,1,2.2);
+      const factor=g.listScale?g.listScale*(ui.historySpeed??1):scale*(ui.scrollSpeed??1);
       const x=g.horizontal===false?0:dx*factor,y=g.horizontal===true?0:dy*factor;
-      g.vx=clamp(g.vx*.45-x*.55/dt,-3.2,3.2);
-      g.vy=clamp(g.vy*.45-y*.55/dt,-3.2,3.2);
+      g.coastGain=mobileDisplay?clamp(g.listScale??scale,.5,3):1;
+      const limit=3.2*g.coastGain;
+      g.vx=clamp(g.vx*.45-x*.55/dt,-limit,limit);
+      g.vy=clamp(g.vy*.45-y*.55/dt,-limit,limit);
       wheel={...g.focus,dx:(wheel?.dx||0)-x,dy:(wheel?.dy||0)-y,mods:0};
       schedule();
     }else if(g.mode==='pan'){
@@ -1245,7 +1276,7 @@ function createTouch(){
   window.addEventListener('resize',()=>{cancel();deferSize();rotateLayout()});
   window.addEventListener('scroll',deferSize);
   window.addEventListener('orientationchange',()=>{cancel();deferSize();rotateLayout()});
-  vv?.addEventListener('resize',deferSize);vv?.addEventListener('scroll',deferSize);
+  vv?.addEventListener('resize',()=>{deferSize();rotateLayout()});vv?.addEventListener('scroll',deferSize);
   resize();
   return {resize,resetView,nativeWheel,cancel,report,miss,pointerTap,receiveReading,receiveEditor,setPosition,closeEditor,showEditor,applyFocus,listApps,receiveAnchor,seekAnchor,
     bookmark,restoreBookmark,noteUse,get scope(){return scope},get enabled(){return enabled},get paused(){return blocked||switching}};

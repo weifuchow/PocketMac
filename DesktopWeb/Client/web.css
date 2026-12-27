@@ -280,3 +280,7 @@ body.touch{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 #appViews .choices{min-width:0;max-width:75%}
 #appViews button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:9px}
 #resolution{font-variant-numeric:tabular-nums;color:#b9c9e5}
+
+#liveStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding:10px 0;border-radius:12px;background:#101622;font-size:12px;text-align:center;color:#a0aec9}
+#liveStats>div+div{border-left:1px solid #2a3244}
+#liveStats output{display:block;margin-top:4px;color:#edf4ff;font-size:clamp(11px,3.4vw,14px);font-variant-numeric:tabular-nums;white-space:nowrap}

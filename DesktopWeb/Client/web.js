@@ -6,6 +6,7 @@ $('safety').textContent=local?'仅与这台 Mac 直接连接':'局域网直连 �
 let touch=null;
 let socket,retry=0,connection='offline',ticket='',epoch=-1,stream=false,canControl=false,active=false;
 let screenMode=false,actual=false,count=0,restore=0,refresh=0,decoding=false,queue=null,revision=0,lastPong=0;
+let scrollCarry=null;
 let lastPosition=null,drag=false,movement=null,wheel=null,animation=0,lastDown=0,prevPoint=null;
 const keyboard=createKeyboard(input,message=>{
   if($('inputPanel').open){
@@ -94,7 +95,24 @@ function idle(msg){
   show('idle','远程桌面',msg||'连接后，在 Mac 上选择要共享的屏幕或窗口。');
 }
 let detail=false,detailTimer=0;
-function quality(){send('quality',{mode:$('quality').value,detail,regions:1})}
+function quality(){
+  const vv=window.visualViewport,stage=$('stage');
+  const style=touch?.enabled&&typeof getComputedStyle==='function'?getComputedStyle(stage):null;
+  const inset=key=>parseFloat(style?.[key])||0;
+  // CSS points after browser chrome and device insets. Fixed while streaming.
+  const vw=Math.round((vv?.width||innerWidth)-inset('paddingLeft')-inset('paddingRight'));
+  const vh=Math.round((vv?.height||innerHeight)-inset('paddingTop')-inset('paddingBottom')-(touch?.enabled?52:0));
+  send('quality',{mode:$('quality').value,detail,regions:1,patches:1,scrollCopy:1,vw,vh});
+}
+let sizeTimer=0;
+function pendingViewport(){
+  clearTimeout(sizeTimer);
+  if(ticket&&!stream&&!document.hidden)sizeTimer=setTimeout(()=>{
+    if(ticket&&!stream&&!document.hidden)quality();
+  },350);
+}
+window.addEventListener('resize',pendingViewport);
+window.visualViewport?.addEventListener('resize',pendingViewport);
 function requestDetail(on){
   if(on===detail)return;
   detail=on;clearTimeout(detailTimer);
@@ -103,7 +121,7 @@ function requestDetail(on){
 function release(){
   touch?.cancel();
   if(drag||active)send('release');
-  drag=false;lastPosition=movement=wheel=null;
+  drag=false;lastPosition=movement=wheel=scrollCarry=null;
   if(animation)cancelAnimationFrame(animation);animation=0;
 }
 function setActive(on){
@@ -123,7 +141,10 @@ function blank(){
   if($('touchMenu').open)$('touchMenu').close();
   // An old bitmap promise or animation callback can stay suspended on iOS.
   // Only the current revision may hold or release this decoder slot.
+  dropPaint();paintMeter.reset();
+  for(const key of ['liveFPS','liveP95','liveRate','resolution'])$(key).textContent='—';
   revision++;decoding=false;queue=null;count=0;previousView='';partial=waitingPixels=false;canvas.width=canvas.height=1;
+  $('scrollMeter').hidden=true;
   $('words').value='';$('hint').hidden=true;
   if($('inputPanel').open)$('inputPanel').close();
 }
@@ -208,7 +229,7 @@ function connect(){
   };
   ws.onmessage=e=>{
     if(ws!==socket)return;
-    if(typeof e.data!=='string'){frame(e.data);return}
+    if(typeof e.data!=='string'){if(stream)paintMeter.bytes+=e.data.byteLength;frame(e.data);return}
     const m=JSON.parse(e.data);
     switch(m.type){
       case 'inputResult':
@@ -273,7 +294,7 @@ function connect(){
         }
         if(!stream){
           setActive(false);
-          show('paired',m.choosing?'请在 Mac 上选择画面':'已连接 Mac',m.notice||'在 Mac 面板点击「共享屏幕」或「共享窗口」，在系统选择器中确认。');
+          show('paired',m.choosing?'请在 Mac 上选择画面':'已连接 Mac',m.notice||(m.mobileDisplay?'请在 Mac 带入主窗口，再从系统选择器中选择 PocketMac Mobile。':'在 Mac 面板点击「共享屏幕」「共享窗口」或「创建手机扩展屏」。'));
         } else {
           if(changed||!old||!canControl)setActive(canControl&&!stayPaused);
           if(connection!=='live'&&!retrying)show('paired','正在接收画面','如果窗口已最小化，请在 Mac 上恢复。');
@@ -335,6 +356,25 @@ $('full').onclick=async()=>{
 window.addEventListener('resize',fit);
 document.addEventListener('fullscreenchange',()=>{fit();reveal()});
 let viewRevision=0,previousView='',partial=false,waitingPixels=false;
+// Per-connection counters only. Never store a frame, title, or input in telemetry.
+const paintMeter={
+  at:performance.now(),last:null,gaps:[],bytes:0,copies:0,
+  reset(){this.at=performance.now();this.last=null;this.gaps=[];this.bytes=this.copies=0},
+  painted(copied){
+    if(copied)this.copies++;
+    const now=performance.now();
+    if(this.last!==null&&now>=this.last&&now-this.last<500&&this.gaps.length<180)this.gaps.push(now-this.last);
+    this.last=now;
+  },
+  sample(n){
+    const now=performance.now(),ms=Math.max(1,now-this.at);
+    const fps=Math.round(n*1000/ms),mbps=this.bytes*0.008/ms;
+    const p95=this.gaps.length>=10?Math.round(this.gaps.sort((a,b)=>a-b)[Math.ceil(this.gaps.length*0.95)-1]):null;
+    const copies=this.copies;
+    this.gaps.length=0;this.at=now;this.bytes=this.copies=0;
+    return {fps,p95,mbps,copies};
+  }
+};
 function updateView(m){
   if(!m)return;
   if(touch?.scope!==m.scope){
@@ -350,45 +390,117 @@ function updateView(m){
   }
   touch?.applyFocus(m);
 }
-// A region frame carries its own destination on the original display.
-// Touch coordinates always refer to that display, even across quality changes.
+// PMR1 is a focused area in desktop coordinates. PMD1 instead updates a
+// small piece of the most recently acknowledged phone image, at 1:1 scale.
 function frameRegion(view){
-  if(view.byteLength<12||view.getUint32(8)!==0x504D5231)return null;
+  if(view.byteLength<12)return null;
+  const tag=view.getUint32(8),scroll=tag===0x504D5331,patch=scroll||tag===0x504D4431;
+  if(!patch&&tag!==0x504D5231)return null;
   if(view.byteLength<=40)throw Error('short frame');
   const [scope,sw,sh,x,y,w,h]=[12,16,20,24,28,32,36].map(i=>view.getUint32(i));
   if(!w||!h||sw>3840||sh>3840||x+w>sw||y+h>sh)throw Error('bad region');
-  return {scope,sw,sh,x,y,w,h};
+  // PMS1 carries a signed vertical offset and only the newly exposed rows.
+  if(scroll){
+    if(view.byteLength<=44)throw Error('short scroll');
+    const shift=view.getInt32(40),rows=Math.abs(shift);
+    if(!rows||rows>160||rows*4>h||sw*sh>2600000||w*rows>180000||view.getUint8(44)!==137)throw Error('bad scroll');
+    return {patch:true,base:scope,sw,sh,x,y,w,h,shift,rows};
+  }
+  if(patch&&(sw*sh>2600000||w*h>180000||view.getUint8(40)!==137))throw Error('bad patch');
+  return patch?{patch:true,base:scope,sw,sh,x,y,w,h}:{scope,sw,sh,x,y,w,h};
+}
+let lastFullID=null,readyPaint=null,nextPaint=null,paintPending=false;
+function dropPaint(){
+  readyPaint?.image.close();
+  nextPaint?.image.close();
+  readyPaint=nextPaint=null;paintPending=false;lastFullID=null;
 }
 function frame(buf){
   if(buf.byteLength<=8||!stream||document.hidden)return;
   const view=new DataView(buf),id=view.getUint32(4);
   if(view.getUint32(0)!==epoch)return;
-  if(queue)send('ack',{id:queue.id});
+  if(queue)send('ack',{id:queue.id,drawn:false});
   queue={id,buf,rev:revision,viewRev:viewRevision};
   pump();
 }
+function currentImage(item,area){
+  if(item.rev!==revision||item.viewRev!==viewRevision||!stream||document.hidden)return false;
+  if(!area)return true;
+  if(!area.patch)return area.scope===touch?.scope;
+  return !waitingPixels&&!partial&&lastFullID===area.base&&item.id===((area.base+1)>>>0)&&
+    canvas.width===area.sw&&canvas.height===area.sh;
+}
+// Decode the second in-flight packet while the first waits for display.
+// Preserve cadence during normal jitter, but drop stale work after a stall.
+function schedulePaint(){
+  if(paintPending||!readyPaint)return;
+  paintPending=true;
+  const rev=revision;
+  requestAnimationFrame(()=>{if(rev===revision)paintLatest()});
+}
+function skipPaint(paint){
+  paint.image.close();
+  send('ack',{id:paint.item.id,drawn:false});
+}
 async function pump(){
-  if(decoding||!queue)return;
+  if(decoding||!queue||nextPaint)return;
   decoding=true;
   const item=queue;queue=null;
-  let image;
+  let image,accepted=false;
   try{
     const area=frameRegion(new DataView(item.buf));
-    if(item.viewRev!==viewRevision||area&&area.scope!==touch?.scope)return;
-    const bytes=new Uint8Array(item.buf,area?40:8),png=bytes[0]===137;
+    if(!currentImage(item,area))return;
+    const bytes=new Uint8Array(item.buf,area?.shift?44:area?40:8),png=bytes[0]===137;
     image=await createImageBitmap(new Blob([bytes],{type:png?'image/png':'image/jpeg'}));
-    if(item.rev!==revision||item.viewRev!==viewRevision||!stream||document.hidden)return;
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    if(item.rev!==revision||item.viewRev!==viewRevision||!stream||document.hidden)return;
+    if(!currentImage(item,area)||area?.patch&&(image.width!==area.w||image.height!==(area.rows??area.h)))return;
+    const decoded={item,area,png,image,at:performance.now()};
+    if(readyPaint&&decoded.at-readyPaint.at<24)nextPaint=decoded;
+    else{
+      if(readyPaint)skipPaint(readyPaint);
+      readyPaint=decoded;
+    }
+    accepted=true;
+    schedulePaint();
+  }catch{
+    if(item.rev===revision&&item.viewRev===viewRevision)tip('画面解码失败，等待下一帧');
+  }finally{
+    if(!accepted)image?.close();
+    if(item.rev===revision){
+      if(!accepted)send('ack',{id:item.id,drawn:false});
+      decoding=false;pump();
+    }
+  }
+}
+function paintLatest(){
+  paintPending=false;
+  if(!readyPaint)return;
+  if(nextPaint&&performance.now()-readyPaint.at>=32){
+    skipPaint(readyPaint);
+    readyPaint=nextPaint;nextPaint=null;
+  }
+  const {item,area,png,image}=readyPaint;
+  readyPaint=nextPaint;nextPaint=null;
+  let drawn=false;
+  try{
+    if(!currentImage(item,area))return;
     const width=area?.sw??image.width,height=area?.sh??image.height;
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;fit()}
-    if(area)ctx.drawImage(image,area.x,area.y,area.w,area.h);
+    if(area?.shift){
+      // Integer 1:1 self-copy. Bounds and strip size were checked before
+      // touching the canvas. A failed draw invalidates this base.
+      const {x,y,w,h,shift,rows}=area;
+      const src=y+Math.max(-shift,0),dest=y+Math.max(shift,0);
+      lastFullID=null;
+      ctx.drawImage(canvas,x,src,w,h-rows,x,dest,w,h-rows);
+      ctx.drawImage(image,x,shift>0?y:y+h-rows);
+    }else if(area)ctx.drawImage(image,area.x,area.y,area.w,area.h);
     else ctx.drawImage(image,0,0);
     waitingPixels=false;
+    lastFullID=area&&!area.patch?null:item.id;
     const suffix=area?(png?' · 无损':image.width===area.w&&image.height===area.h?' · 原尺寸':' · 缩放'):'';
-    const label=image.width+' × '+image.height+suffix;
+    const label=area?.patch?width+' × '+height+(area.shift?' · 滚动更新':' · 局部更新'):image.width+' × '+image.height+suffix;
     if($('resolution').textContent!==label)$('resolution').textContent=label;
-    count++;
+    drawn=true;count++;paintMeter.painted(!!area?.shift);
     if(connection!=='live'){
       show('live');fit();reveal();focusKeys();
       if(typeof retrying!=='undefined'&&retrying){
@@ -396,10 +508,10 @@ async function pump(){
       }else tip(canControl?(touch?.enabled?'轻点选择 · 长按右键 · 双指滚动或缩放':'点击画面操作 Mac，移到顶部显示工具栏'):screenMode?'正在查看屏幕 · 可在 Mac 上开启键鼠':'窗口共享 · 只读');
     }
   }catch{
-    if(item.rev===revision&&item.viewRev===viewRevision)tip('无法解码画面，请重选共享源')
+    if(item.rev===revision)tip('画面绘制失败，等待下一帧');
   }finally{
-    image?.close();
-    if(item.rev===revision){send('ack',{id:item.id});decoding=false;pump()}
+    image.close();
+    if(item.rev===revision){send('ack',{id:item.id,drawn});schedulePaint();pump()}
   }
 }
 function input(op,m={}){
@@ -413,10 +525,30 @@ function point(e){
   const b=canvas.getBoundingClientRect(),limit=v=>Math.min(1,Math.max(0,v));
   return {x:limit((e.clientX-b.left)/b.width),y:limit((e.clientY-b.top)/b.height),mods:mods(e)};
 }
+// Keep fractional trackpad travel within one uninterrupted gesture.
+// Never carry residual motion across a target, direction or session change.
+function scrollPixels(event,now){
+  const prev=scrollCarry;
+  const same=prev&&now-prev.time<=90&&prev.scope===touch?.scope&&prev.mods===event.mods&&
+    prev.picker===!!event.picker&&prev.x===event.x&&prev.y===event.y;
+  const amount=key=>{
+    const v=event[key]||0;
+    return v+(same&&v*prev[key+"Sign"]>0?prev[key]:0);
+  };
+  const x=amount('dx'),y=amount('dy');
+  const dx=Math.round(x)||0,dy=Math.round(y)||0;
+  scrollCarry={time:now,x:event.x,y:event.y,mods:event.mods,picker:!!event.picker,
+    scope:touch?.scope,dx:x-dx,dy:y-dy,dxSign:Math.sign(event.dx),dySign:Math.sign(event.dy)};
+  return {dx,dy};
+}
 function flush(){
   if(animation)cancelAnimationFrame(animation);animation=0;
   if(movement){input('move',movement);movement=null}
-  if(wheel){input('wheel',{...wheel,dx:Math.round(wheel.dx),dy:Math.round(wheel.dy)});wheel=null}
+  if(wheel){
+    const {dx,dy}=scrollPixels(wheel,performance.now());
+    if((dx||dy)&&!input('wheel',{...wheel,dx,dy}))scrollCarry=null;
+    wheel=null;
+  }
 }
 function schedule(){if(!animation)animation=requestAnimationFrame(flush)}
 canvas.onpointermove=e=>{if(e.pointerType==='touch'||touch?.enabled)return;if(active){movement=point(e);schedule()}};
@@ -498,8 +630,18 @@ window.addEventListener('offline',()=>disconnect(socket));
 window.addEventListener('online',foreground);
 setInterval(()=>{
   if(hiddenPage||document.hidden)return;
-  $('fps').textContent=count+' fps';
-  if(touch?.enabled)$('touchStats').textContent=$('latency').textContent+(innerWidth<465?'':' · '+count+' fps');
+  const {fps,p95,mbps,copies}=paintMeter.sample(count);
+  $('fps').textContent=fps+' fps';
+  if(stream&&touch?.enabled){
+    $('liveFPS').textContent=count?fps+' fps':'无新帧';
+    $('liveP95').textContent=p95===null?'—':p95+' ms';
+    $('liveRate').textContent=mbps.toFixed(1)+' Mbps';
+    if(copies){
+      $('scrollMeter').textContent='滚动复用 '+copies+' / '+count+' 帧';
+      $('scrollMeter').hidden=false;
+    }else if(count)$('scrollMeter').hidden=true;
+  }
+  if(touch?.enabled)$('touchStats').textContent=$('latency').textContent+(innerWidth<465?'':' · '+fps+' fps');
   count=0;
   if(connection==='recovering'&&ticket&&deadline){
     if(Date.now()>=deadline){

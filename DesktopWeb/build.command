@@ -11,6 +11,14 @@ trap 'rm -rf -- "$tmp"' EXIT
 staging="$tmp/PocketMac-Web.app"
 resources="$staging/Contents/Resources"
 mkdir -p "$staging/Contents/MacOS" "$resources"
+helper="$staging/Contents/Helpers/PhoneDisplay"
+mkdir -p "$staging/Contents/Helpers"
+archs=(-arch "$(/usr/bin/uname -m)")
+if [[ "${POCKETMAC_UNIVERSAL:-0}" == 1 ]]; then archs=(-arch arm64 -arch x86_64); fi
+/usr/bin/clang "${archs[@]}" -O2 -Wall -Werror -fobjc-arc -mmacosx-version-min=15.2 \
+    -framework AppKit -framework CoreGraphics DesktopWeb/PhoneDisplay.m -o "$helper"
+/usr/bin/codesign --force --sign - "$helper"
+cp THIRD_PARTY_NOTICES.md "$resources/"
 compile_slice() {
     /usr/bin/swiftc -O -module-name PocketMacWeb -swift-version 5 -target "$1-apple-macosx15.2" \
         -module-cache-path .build/cache -parse-as-library \

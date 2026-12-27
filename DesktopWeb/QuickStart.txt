@@ -15,6 +15,17 @@ https://github.com/weifuchow/PocketMac
 5. 手机点「应用」选择窗口。聚焦时浏览器仍可能收到整屏。结束后在 Mac 点击「断开」。
 6. ChatGPT 和 Antigravity 支持切换「会话历史」和「话题内容」。飞书支持切换「左侧列表」和「内容详情」。
 
+实验功能 · 手机扩展屏
+在 Mac 点击「创建手机扩展屏」，需要较宽窗口时先选「宽窗口」。桌面可能短暂重排。
+已有辅助功能权限时，在 Mac 点「带入主窗口」选应用，窗口会尝试铺满扩展屏。也可以手动拖入。
+点「选择手机扩展屏」，在系统选择器只选 PocketMac Mobile。开启键鼠后在手机点「应用」选择窗口。
+在扩展屏原始视图单指滑动即可滚动，轻点可停止惯性。拖动窗口时请用触控板的「拖动」键。
+紧凑扩展屏可复用滚动区域。要关闭滚动复用，在 WindowProfiles.json 的 stream 中把 phoneScroll 设为 false。
+要关闭所有局部更新，把 phonePatches 设为 false。两项均可热更新。
+手机右上角「…」可看绘制帧率、帧间隔 P95、画面接收速率和滚动复用帧数。静止时无需持续刷新。
+网页会接收这块屏幕上所有可见内容。停止共享时尝试还原自动带入且未被手动更改的窗口，然后移除临时屏。
+若当前系统不支持创建，请改用共享窗口或共享屏幕。
+
 Quick start
 Move the entire PocketMac folder into Applications, keeping both JSON files beside the app.
 Open PocketMac-Web.app. This ad-hoc build is not notarized by Apple. Verify its source and
@@ -23,4 +34,9 @@ Use only on a trusted LAN. HTTP and WebSocket traffic is unencrypted. Disable �
 per-connection approval. Visit the LAN address in your phone browser, match the four digits
 and approve on the Mac. 共享窗口 is read-only. For control, choose 共享屏幕, select a screen
 and enable Accessibility and mouse/keyboard control. Focus can still transmit the full screen.
+Optional phone display (experimental, private macOS API): create it on the Mac. Choose 带入主窗口
+with Accessibility enabled, or drag a window manually. Only select PocketMac Mobile.
+Swipe to scroll on the fitted phone display. Tap to stop momentum. For dragging, use the trackpad’s 拖动 button.
+Set stream.phoneScroll to false to disable scroll reuse. The full secondary display is shared. Use the phone’s … menu to view frame statistics.
+On stop, PocketMac attempts to restore unchanged windows it moved, then removes its display.
 Disconnect with 断开 when done. Never expose the service to the internet.

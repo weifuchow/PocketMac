@@ -5,8 +5,8 @@
 <key>CFBundleIdentifier</key><string>local.pocketmac.desktopweb</string>
 <key>CFBundleExecutable</key><string>PocketMacWeb</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.26.2</string>
-<key>CFBundleVersion</key><string>28</string>
+<key>CFBundleShortVersionString</key><string>0.30.0</string>
+<key>CFBundleVersion</key><string>32</string>
 <key>CFBundleIconFile</key><string>PocketMac.icns</string>
 <key>LSMinimumSystemVersion</key><string>15.2</string>
 <key>NSHighResolutionCapable</key><true/>

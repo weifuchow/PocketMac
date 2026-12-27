@@ -63,6 +63,14 @@ def main():
     if target == 'stream':
         if args.apply:
             version = plistlib.loads((ROOT / 'PocketMac-Web.app/Contents/Info.plist').read_bytes())['CFBundleVersion']
+            if int(version) < 32 and 'phoneScroll' in patch:
+                parser.error('手机扩展屏滚动复用需要主机 0.30 或更高版本。')
+            if int(version) < 31 and 'phonePatches' in patch:
+                parser.error('手机扩展屏增量画面需要主机 0.29 或更高版本。')
+            if int(version) < 30 and 'phoneFPS' in patch:
+                parser.error('独立手机屏帧率需要主机 0.28 或更高版本。')
+            if int(version) < 29 and set(patch).intersection({'adaptive','slowAckMs','slowSide','phoneScreenWidth'}):
+                parser.error('自适应画质和手机扩展屏参数需要主机 0.27 或更高版本。')
             if int(version) < 26 and 'resumePreview' in patch:
                 parser.error('重连预览需要主机 0.26 或更高版本。')
             if int(version) < 25:

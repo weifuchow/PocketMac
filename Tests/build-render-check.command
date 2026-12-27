@@ -5,9 +5,9 @@ app=.build/PocketMac-RenderCheck.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" .build/cache
 common=(-warnings-as-errors -swift-version 5 -target "$(/usr/bin/uname -m)-apple-macosx15.2" -module-cache-path .build/cache -parse-as-library)
 /bin/zsh Tests/verify-profiles.command
-swiftc $common DesktopWeb/{Frames,RenderSettings}.swift Tests/FrameQualityTest.swift -o .build/FrameQualityTest
+swiftc $common DesktopWeb/{Frames,PhonePatch,RenderSettings}.swift Tests/FrameQualityTest.swift -o .build/FrameQualityTest
 .build/FrameQualityTest --chart
-swiftc $common -O -D RENDER_CHECK DesktopWeb/{Frames,RenderSettings}.swift Tests/{FrameQualityTest,RenderCheck}.swift -o "$app/Contents/MacOS/RenderCheck"
+swiftc $common -O -D RENDER_CHECK DesktopWeb/{Frames,PhonePatch,RenderSettings}.swift Tests/{FrameQualityTest,RenderCheck}.swift -o "$app/Contents/MacOS/RenderCheck"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>

@@ -93,8 +93,36 @@ console.log('Touch handlers passed: click, double-click, long press, drag, inter
 
 c.active=true;c.touch.resetView();c.touch.report();tick(16);
 const region={x:.25,y:.1,w:.3,h:.7};
+c.touch.applyFocus({scope:0,mobileDisplay:true,displayWidth:540});
+assert.equal(element('sourceTitle').textContent,'手机扩展屏');
+assert.equal(element('desktopLabel').textContent,'整个扩展屏');
+touch(port,'start',a);tick(16);touch(port,'move',[198,100]);touch(port,'end');
+assert.equal(events.length,1);assert.equal(events[0].op,'wheel');
+assert.equal(events[0].dx,0);assert.ok(Math.abs(events[0].dy-30*540/390)<0.01);events.length=0;
+touch(port,'start',a);ops('wheel'); // Last coast frame before touchstart.
+touch(port,'end');tick(32);ops(); // Braking must not click through.
+tap(port,a);ops('down','up');
+touch(port,'start',a);touch(port,'move',[240,132]);touch(port,'end');c.touch.cancel();
+assert.ok(events.length&&events.every(e=>e.op==='wheel'&&e.dx<0&&e.dy===0));events.length=0;
+function coastDistance(width,travel,delay){
+  c.touch.applyFocus({scope:0,mobileDisplay:true,displayWidth:width});
+  touch(port,'start',a);tick(delay);touch(port,'move',[a[0],a[1]-travel]);touch(port,'end');
+  for(let n=0;n<40;n++)tick(16);
+  const total=events.reduce((sum,e)=>sum+e.dy,0)*390/width;
+  assert.ok(events.every(e=>e.op==='wheel'&&e.dx===0&&e.dy>0));
+  events.length=0;
+  return total;
+}
+for(const width of [540,780,980]){
+  assert.ok(Math.abs(coastDistance(width,95,0)-coastDistance(540,95,0))<.001);
+  assert.ok(Math.abs(coastDistance(width,10,35)-10)<.001,'slow gesture must not coast');
+}
+console.log('Phone inertia: 540, 780, 980 pt, slow drag, fast fling and stop in screen coordinates passed');
+console.log('Independent phone display: one-finger scrolling, pixel gain, axis lock, brake and follow-up tap passed');
+assert.equal(element('adaptPanel').hidden,true);
 const focus={app:'Test',rect:region,scope:1,reply:true};
 c.touch.applyFocus(focus);tick(16);ops('release');
+assert.equal(element('sourceTitle').textContent,'桌面设置');
 assert.equal(element('focusApp span').textContent,'Test');
 assert.equal(c.touch.scope,1);
 tap(port,[5,130]);ops(); // black border is outside the selected window
@@ -216,6 +244,11 @@ c.touch.pointerTap({clientX:180,clientY:390,button:0});
 assert.equal(events[0].press,true);ops('down','up');
 element('readFit').onclick();assert.equal(element('zoom span').textContent,'适应');
 element('readBig').onclick();assert.notEqual(element('zoom span').textContent,'适应');
+port.clientHeight-=45;c.window.handlers.resize();tick(430);ops();
+port.clientWidth=448;c.window.handlers.resize();tick(250);ops();
+port.clientWidth=492;c.window.handlers.resize();tick(430);
+assert.equal(events.at(-1).id,'refit');ops('release','focus');
+c.touch.applyFocus({...smart,scope:19});ops();
 port.clientWidth=812;port.clientHeight=336;c.window.handlers.orientationchange();tick(430);
 assert.equal(events.at(-1).id,'layout');assert.ok(events.at(-1).ratio>1);ops('release','focus');
 c.touch.applyFocus({...smart,scope:20});ops('release');

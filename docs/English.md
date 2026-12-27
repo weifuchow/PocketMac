@@ -10,6 +10,10 @@ Universal ZIP for Apple silicon and Intel, macOS 15.2 or newer. No compilation r
 
 [![Animated interface walkthrough with redacted connection details](pocketmac.gif)](https://weifuchow.github.io/PocketMac/)
 
+## Source preview · 0.30.0
+
+The source tree adds an experimental phone-sized secondary display and improves read-only single-window capture. Select PocketMac Mobile on the Mac to share the entire secondary display. Use a one-finger swipe to scroll, then tap to stop momentum. The display uses a private macOS API that may change. The download above remains v0.26.2. See the [build instructions](#build-from-source-optional) and [capture notes and measurements](WebCapture.md).
+
 ## Three mobile layouts
 
 - **ChatGPT** — Open conversation history and return to the current topic at the same zoom.

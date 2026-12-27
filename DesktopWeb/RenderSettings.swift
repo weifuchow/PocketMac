@@ -10,6 +10,19 @@ struct StreamPolicy:Codable,Equatable {
     var motionMs=180
     var refineMs=240
     var resumePreview=true
+    var phoneScreenWidth=540
+    var phoneFPS=60
+    var phonePatches=true
+    var phoneScroll=true
+    // Only compact independent displays qualify. Respect a low-bandwidth
+    // preset and reduce work before a slow client accumulates latency.
+    func cadence(phone:Bool,pixels:Int,tier:Int)->Int {
+        guard phone,maxFPS==30,pixels>0,pixels<=2_600_000 else {return maxFPS}
+        return min(phoneFPS,tier==0 ? 60 : (tier==1 ? 30:24))
+    }
+    var adaptive=true
+    var slowAckMs=85
+    var slowSide=1440
     static func decode(_ raw:Any)->Self? {
         guard let patch=raw as? [String:Any],
               var fields=(try? JSONSerialization.jsonObject(with:JSONEncoder().encode(Self()))) as? [String:Any],
@@ -19,8 +32,37 @@ struct StreamPolicy:Codable,Equatable {
               let p=try? JSONDecoder().decode(Self.self,from:bytes),
               (15...30).contains(p.maxFPS),(1440...2880).contains(p.motionSide),
               (0.68...0.88).contains(p.motionQuality),(0...600).contains(p.motionMs),
-              (120...900).contains(p.refineMs) else {return nil}
+              (15...60).contains(p.phoneFPS),(540...1100).contains(p.phoneScreenWidth),(50...250).contains(p.slowAckMs),
+              (1080...1920).contains(p.slowSide),(120...900).contains(p.refineMs) else {return nil}
         return p
+    }
+}
+
+// Real send-to-paint ACK delay includes the network, decoding and the
+// browser's animation frame. Count only consecutive painted motion samples.
+// Fast downgrade, slower recovery. Never degrade the still image.
+struct DeliveryBudget {
+    private(set) var level=0
+    private var slow=0, good=0
+    private var last:TimeInterval?
+    mutating func sample(sent:TimeInterval,now:TimeInterval,policy:StreamPolicy) {
+        guard policy.adaptive,now>=sent else {self=Self();return}
+        if let last,now-last>1.5 {self=Self()}
+        last=now
+        let elapsed=(now-sent)*1000
+        slow=elapsed>=Double(policy.slowAckMs) ? slow+1 : 0
+        good=elapsed<=Double(policy.slowAckMs)*0.72 ? good+1 : 0
+        if slow>=3 {level=min(2,level+1);slow=0}
+        if good>=12 {level=max(0,level-1);good=0}
+    }
+    func tier(at now:TimeInterval)->Int {
+        guard let last,now-last<=1.5 else {return 0}
+        return level
+    }
+    static func limit(_ settings:(CGFloat,Double),tier:Int,policy:StreamPolicy)->(CGFloat,Double) {
+        guard policy.adaptive,tier>0 else {return settings}
+        let cap=tier==1 ? min(1920,policy.motionSide) : min(policy.motionSide,policy.slowSide)
+        return (min(settings.0,CGFloat(cap)),min(settings.1,tier==1 ? 0.77:0.71))
     }
 }
 

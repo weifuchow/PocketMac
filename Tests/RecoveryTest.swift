@@ -8,8 +8,43 @@ extension WebHost {
         func peer()->Browser {
             Browser(NWConnection(host:"127.0.0.1",port:48767,using:.tcp),"127.0.0.1",true)
         }
+        let output=CGRect(x:-540,y:-100,width:540,height:1025)
+        let safe=CGRect(x:-540,y:-76,width:540,height:1001)
+        let bottomLeft=CGRect(x:-540,y:155,width:540,height:1025)
+        precondition(MobilePlacement.workArea(display:output,screen:bottomLeft,visible:bottomLeft.insetBy(dx:0,dy:12).offsetBy(dx:0,dy:-12))==safe)
+        let initial=CGRect(x:40,y:100,width:1130,height:685)
+        var live=initial
+        let move=MobilePlacement.transfer(to:safe,read:{live},move:{live.origin=$0},size:{live.size=$0})
+        guard case .placed(let saved)=move else {preconditionFailure("failed to place")}
+        precondition(live==safe && saved.shouldReturn(live,on:output))
+        precondition(!saved.shouldReturn(initial,on:output) && !saved.shouldReturn(live.insetBy(dx:10,dy:10),on:output))
+        MobilePlacement.apply(saved.original,read:{live},move:{live.origin=$0},size:{live.size=$0})
+        precondition(live==initial)
+        let tooWide=MobilePlacement.transfer(to:safe,read:{live},move:{live.origin=$0},
+                 size:{live.size=CGSize(width:max(820,$0.width),height:$0.height)})
+        guard case .refused=tooWide,live==initial else {preconditionFailure("minimum width rollback failed")}
+        let failedMove=MobilePlacement.transfer(to:safe,read:{live},move:{live.origin=$0},size:{_ in live.size.width=810})
+        guard case .restoreNeeded=failedMove else {preconditionFailure("lost window should warn")}
+        print("Window: offset, inset, minimum size, rollback, manual changes and restoration passed")
+        let phone=PhoneScreenPlan(view:CGSize(width:390,height:740))
+        precondition(phone.width==540 && phone.height==1025)
+        let wide=PhoneScreenPlan(view:CGSize(width:375,height:812),widthFloor:980)
+        precondition(wide.width==980 && wide.height==1920)
+        for w in stride(from:200,through:4096,by:53) {
+            for h in stride(from:200,through:4096,by:47) {
+                for floor in [540,980,1100] {
+                    let v=PhoneScreenPlan(view:CGSize(width:w,height:h),widthFloor:floor)
+                    precondition(v.width>=floor && min(v.width,v.height)>=525 && max(v.width,v.height)>=800)
+                    precondition(v.width*v.height<=2_200_000 && max(v.width,v.height)<=1920)
+                }
+            }
+        }
+        print("Mobile display: portrait, landscape, wide apps, square and pixel budget passed")
         let a=peer(),b=peer(),c=peer()
         pending=a;deadline=now+75;approve()
+        receive(a,["op":"quality","vw":390,"vh":740,"mode":"auto"])
+        receive(a,["op":"quality","vw":99999,"vh":1,"mode":"auto"])
+        precondition(screenPlan==phone && mobile==nil && !preparing)
         let originalEnd=sessionEnd
         precondition(paired && client===a && !dropped)
         receive(a,["op":"pause"])

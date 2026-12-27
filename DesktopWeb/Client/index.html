@@ -59,7 +59,7 @@
     <button id="join" class="primary" disabled>连接 Mac <svg><use href="#arrow"/></svg></button>
     <button id="cancel" hidden>取消连接</button>
   </section>
-  <footer><svg><use href="#lock"/></svg><span id="safety"></span><span class="version">0.26.2</span></footer>
+  <footer><svg><use href="#lock"/></svg><span id="safety"></span><span class="version">0.30.0</span></footer>
 </main>
 <div id="stage" hidden>
   <div id="touchBar" class="touchOnly">
@@ -151,7 +151,7 @@
     <div class="appCaption"><span id="cardCount">左右滑动选应用</span><button id="expandWindows" hidden aria-pressed="false">展开窗口</button><button id="reloadApps">刷新</button></div>
     <div id="appItems" role="group" aria-label="左右滑动选择窗口"></div>
     <p id="appNotice" role="status"></p>
-    <button id="allScreen" class="windowChoice"><svg><use href="#display"/></svg><strong>整个桌面</strong><small>退出聚焦</small></button>
+    <button id="allScreen" class="windowChoice"><svg><use href="#display"/></svg><strong id="desktopLabel">整个桌面</strong><small>退出聚焦</small></button>
     <button id="openReader" hidden>手机阅读</button>
     <p id="readInfo" hidden>仅在点按时读取前台窗口可见文字，发送至当前配对浏览器。可能含侧栏内容，不读取密码或对话草稿。</p>
     <div id="adaptPanel" hidden>
@@ -168,7 +168,7 @@
     <div id="readingFoot"><button id="readSide" hidden><svg aria-hidden="true"><use href="#sideIcon"/></svg>会话历史</button><button id="returnToScreen">回到屏幕操作</button></div>
   </dialog>
   <dialog id="touchMenu">
-    <div class="sheetTitle"><h2>桌面设置</h2><button id="menuClose" aria-label="关闭设置"><svg><use href="#close"/></svg></button></div>
+    <div class="sheetTitle"><h2 id="sourceTitle">桌面设置</h2><button id="menuClose" aria-label="关闭设置"><svg><use href="#close"/></svg></button></div>
     <div class="sheetRow" id="chatActions" hidden><span>会话工具</span><div class="choices">
       <button id="chatKeys"><svg aria-hidden="true"><use href="#keys"/></svg>键盘</button>
       <button id="chatRead"><svg aria-hidden="true"><use href="#bookIcon"/></svg>手机阅读</button>
@@ -180,6 +180,12 @@
     <div class="sheetRow"><span>画质</span><div class="choices"><button data-quality="fast">流畅</button><button data-quality="auto">自适应</button><button data-quality="sharp">清晰</button></div></div>
     <div class="sheetRow"><span>点输入框弹出键盘</span><div class="choices"><button id="autoKeysOn" aria-pressed="true">自动</button><button id="autoKeysOff" aria-pressed="false">手动</button></div></div>
     <div class="sheetRow"><span>接收分辨率</span><output id="resolution">—</output></div>
+    <div id="liveStats" aria-label="最近的画面表现">
+      <div>绘制帧率<output id="liveFPS">—</output></div>
+      <div>帧间隔 P95<output id="liveP95">—</output></div>
+      <div>画面接收<output id="liveRate">—</output></div>
+    </div>
+    <p id="scrollMeter" hidden></p>
     <div class="sheetRow"><label for="sensitivity">触控板速度</label><input id="sensitivity" type="range" min="0.45" max="2.1" step="0.05" value="1"></div>
     <p>点「应用」切换窗口。手机适配下，竖滑滚动内容，横滑查看两侧。捏合后单指平移，双指滚动。工具栏收起时，点顶部短条或从短条向下滑动展开，横滑打开应用卡片。</p>
     <div class="sheetRow"><button id="touchFull">沉浸显示</button><button class="disconnect" id="touchEnd">断开连接</button></div>

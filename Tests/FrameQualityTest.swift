@@ -1,4 +1,5 @@
 import CoreVideo
+import ScreenCaptureKit
 import CoreImage
 import Foundation
 import ImageIO
@@ -7,6 +8,36 @@ import ImageIO
 @main
 #endif
 struct FrameQualityTest {
+    static func checkPressure() {
+        var budget=DeliveryBudget()
+        let policy=StreamPolicy()
+        let moving=Frames.nativeEncoding(base:(1920,0.81),longest:2050,moving:true,policy:policy)
+        let text=Frames.nativeEncoding(base:(3840,0.96),longest:2050,moving:false,policy:policy)
+        precondition(moving == (2050,policy.motionQuality) && text == (3840,0.96))
+        precondition(policy.cadence(phone:false,pixels:100,tier:0)==30)
+        precondition(policy.cadence(phone:true,pixels:1080*2050,tier:0)==60)
+        precondition(policy.cadence(phone:true,pixels:1080*2050,tier:1)==30)
+        precondition(policy.cadence(phone:true,pixels:1080*2050,tier:2)==24)
+        precondition(policy.cadence(phone:true,pixels:1960*3800,tier:0)==30)
+        precondition(StreamPolicy(maxFPS:20).cadence(phone:true,pixels:100,tier:0)==20)
+        precondition(StreamPolicy(phoneFPS:40).cadence(phone:true,pixels:100,tier:0)==40)
+        func sample(_ sent:Double,_ delay:Double)->Int {
+            let now=sent+delay
+            budget.sample(sent:sent,now:now,policy:policy)
+            return budget.tier(at:now)
+        }
+        precondition(sample(0,0.12)==0 && sample(0.10,0.12)==0 && sample(0.2,0.12)==1)
+        precondition(sample(0.3,0.12)==1 && sample(0.4,0.12)==1 && sample(0.5,0.12)==2)
+        for i in 1...11 {precondition(sample(1+Double(i)/30,0.022)==2)}
+        precondition(sample(1.4,0.022)==1)
+        precondition(budget.tier(at:3)==0)
+        precondition(sample(4,0.10)==0)
+        precondition(DeliveryBudget.limit((1920,0.81),tier:1,policy:policy)==(1920,0.77))
+        precondition(DeliveryBudget.limit((2880,0.88),tier:2,policy:policy)==(1440,0.71))
+        precondition(DeliveryBudget.limit((2880,0.88),tier:2,policy:StreamPolicy(adaptive:false))==(2880,0.88))
+        precondition(DeliveryBudget.limit((1200,0.69),tier:2,policy:policy)==(1200,0.69))
+        print("Paint ACK: transient spikes, two pressure tiers, recovery, expiry, opt-out and per-app caps passed")
+    }
     static func checkPacing() {
         var clock=FramePacer()
         clock.pending = .motion
@@ -97,11 +128,11 @@ struct FrameQualityTest {
         CVPixelBufferUnlockBaseAddress(source,[])
         return source
     }
-    static func benchmark(resuming:Bool=false)->String {
+    static func benchmark(resuming:Bool=false,pressure:Bool=false)->String {
         guard let source=chart(),let rgb=CGColorSpace(name:CGColorSpace.sRGB) else {return "校准图创建失败"}
         let software=CommandLine.arguments.contains("--cpu")
         let ci=CIContext(options:[.cacheIntermediates:false,.useSoftwareRenderer:software])
-        let opts=resuming ? [Frames.encoding(mode:"auto",detail:true,still:true), Frames.previewEncoding(StreamPolicy())] :
+        let opts=pressure ? [(CGFloat(1920),0.81),DeliveryBudget.limit((1920,0.81),tier:2,policy:StreamPolicy())] : resuming ? [Frames.encoding(mode:"auto",detail:true,still:true), Frames.previewEncoding(StreamPolicy())] :
             [false,true].map{Frames.encoding(mode:"auto",detail:true,still:false,moving:$0)}
         var times=[[Double](),[Double]()],sizes=[0,0]
         var failed=false
@@ -109,7 +140,7 @@ struct FrameQualityTest {
             for i in [j%2,1-j%2] {
                 autoreleasepool {
                     let start=ProcessInfo.processInfo.systemUptime
-                    guard let bytes=Frames.desktop(source,ci:ci,rgb:rgb,encoding:opts[i],fastHalfScale:i==1 && StreamPolicy().fastHalfScale) else {failed=true;return}
+                    guard let bytes=Frames.desktop(source,ci:ci,rgb:rgb,encoding:opts[i],fastHalfScale:(pressure || i==1) && StreamPolicy().fastHalfScale,bitmapOnly:software) else {failed=true;return}
                     let ms=(ProcessInfo.processInfo.systemUptime-start)*1000
                     let image=CGImageSourceCreateWithData(bytes as CFData,nil)!
                     let props=CGImageSourceCopyPropertiesAtIndex(image,0,nil) as! [CFString:Any]
@@ -199,7 +230,93 @@ struct FrameQualityTest {
             CVPixelBufferUnlockBaseAddress(result,[])
             return result
         }
+        func pixel(_ b:CVPixelBuffer,_ x:Int,_ y:Int) {
+            CVPixelBufferLockBaseAddress(b,[])
+            let p=CVPixelBufferGetBaseAddress(b)!+CVPixelBufferGetBytesPerRow(b)*y+x*4
+            p.storeBytes(of:UInt32(0xff00ff00),as:UInt32.self)
+            CVPixelBufferUnlockBaseAddress(b,[])
+        }
+        let original=buffer(401,203),edited=buffer(401,203)
+        precondition(PhonePatch.bounds(original,edited) == .zero)
+        for (x,y) in [(0,0),(400,0),(0,202),(400,202),(110,45),(230,83)] {
+            let b=buffer(401,203)
+            pixel(b,x,y)
+            let r=PhonePatch.bounds(original,b)!
+            precondition(r.contains(CGPoint(x:x,y:y)) && r.width<=32 && r.height==1)
+        }
+        pixel(edited,62,101);pixel(edited,200,120)
+        let changed=PhonePatch.bounds(original,edited)!
+        precondition(changed.contains(CGPoint(x:62,y:101)) && changed.contains(CGPoint(x:200,y:120)))
+        let base=PhonePatch(source:original,id:55,fullBytes:6000,refined:true,chain:0)
+        precondition(base.update(for:original,rgb:rgb,confirmed:false) == .unchanged)
+        precondition(base.update(for:edited,rgb:rgb,confirmed:false) == .full)
+        guard case .patch(let patch)=base.update(for:edited,rgb:rgb,confirmed:true) else {fatalError("missing patch")}
+        precondition(PhonePatch.baseID(patch)==55 && patch[32]==137)
+        precondition(PhonePatch(source:original,id:56,fullBytes:100,refined:true,chain:0).update(for:edited,rgb:rgb,confirmed:true) == .full)
+        precondition(PhonePatch(source:original,id:57,fullBytes:6000,refined:true,chain:48).update(for:edited,rgb:rgb,confirmed:true) == .full)
+        pixel(edited,0,0);pixel(edited,400,202)
+        precondition(PhonePatch.bounds(original,edited)==nil && PhonePatch.bounds(original,buffer(400,200))==nil)
+        print("Patch: edge pixels, odd strides, disconnected edits, PNG identity, byte/area limits and full refresh passed")
+        // The stationary gutters deliberately contain non-uniform colours.
+        // They must survive a scroll in either direction unchanged.
+        func page(_ dy:Int)->CVPixelBuffer {
+            let b=buffer(401,403)
+            CVPixelBufferLockBaseAddress(b,[])
+            let a=CVPixelBufferGetBaseAddress(b)!,stride=CVPixelBufferGetBytesPerRow(b)
+            for y in 17..<383 {
+                let row=(a+y*stride).assumingMemoryBound(to:UInt32.self)
+                for x in 75..<385 {row[x]=0xff000000 | UInt32((y-dy+500)*719+x)}
+            }
+            CVPixelBufferUnlockBaseAddress(b,[])
+            return b
+        }
+        let page0=page(0),ref=PhonePatch(source:page0,id:73,fullBytes:200000,refined:true,chain:0)
+        for dy in [-64,-13,-1,1,13,64] {
+            let next=page(dy)
+            let edit=PhonePatch.change(page0,next,scroll:true)!
+            precondition(edit.area==CGRect(x:75,y:17,width:310,height:366) && edit.shift==dy)
+            precondition(edit.strip.height==CGFloat(abs(dy)) && edit.strip.minY==CGFloat(dy>0 ? 17:383+dy))
+            precondition(ref.update(for:next,rgb:rgb,confirmed:false,scroll:true) == .full)
+            precondition(ref.update(for:next,rgb:rgb,confirmed:true) == .full)
+            guard case .patch(let bytes)=ref.update(for:next,rgb:rgb,confirmed:true,scroll:true) else {fatalError("missing scroll")}
+            precondition(PhonePatch.isScroll(bytes) && PhonePatch.baseID(bytes)==73 && bytes[36]==137)
+            let stripe=CGImageSourceCreateWithData(bytes.dropFirst(36) as CFData,nil)!
+            let pic=CGImageSourceCreateImageAtIndex(stripe,0,nil)!
+            precondition(pic.width==310 && pic.height==abs(dy))
+            pixel(next,300,238)
+            precondition(ref.update(for:next,rgb:rgb,confirmed:true,scroll:true) == .full)
+        }
+        precondition(ref.update(for:page(110),rgb:rgb,confirmed:true,scroll:true) == .full)
+        print("Scroll: six displacements, stationary gutters, unconfirmed/unsupported bases, PNG rows, corrupt middle and large jump passed")
         let bands=buffer(400,200)
+        let surface=CGSize(width:400,height:200)
+        var info:[SCStreamFrameInfo:Any]=[.scaleFactor:NSNumber(value:2.0),.contentScale:NSNumber(value:1.0),
+            .screenRect:CGRect(x:-1400,y:20,width:100,height:15).dictionaryRepresentation,
+            .contentRect:CGRect(x:21,y:5,width:100,height:15).dictionaryRepresentation]
+        let slot=WindowSample(info:info,surface:surface)
+        let wanted=CGRect(x:42,y:10,width:200,height:30)
+        precondition(slot.pixels==wanted && slot.needsUpdate(surface)==wanted.size)
+        info[.contentRect]=wanted.dictionaryRepresentation
+        precondition(WindowSample(info:info,surface:surface).pixels==wanted)
+        info[.contentRect]=CGRect(x:0,y:0,width:999,height:999).dictionaryRepresentation
+        precondition(WindowSample(info:info,surface:surface).pixels==nil)
+        precondition(WindowSample(info:[:],surface:surface).needsUpdate(surface)==nil)
+        precondition(WindowSample.dimensions(CGSize(width:2001,height:1400),scale:2)?.width==3840)
+        precondition(WindowSample.dimensions(CGSize(width:201,height:91),scale:1)==CGSize(width:202,height:92))
+        precondition(WindowSample.dimensions(CGSize(width:100,height:0),scale:1)==nil)
+        let ci=CIContext(options:[.useSoftwareRenderer:true])
+        guard let jpg=Frames.desktop(bands,ci:ci,rgb:rgb,encoding:(3840,0.96),fastHalfScale:false,windowPixels:slot.pixels),
+              let file=CGImageSourceCreateWithData(jpg as CFData,nil),let cropped=CGImageSourceCreateImageAtIndex(file,0,nil)
+            else {fatalError("single-window JPEG failed")}
+        precondition(cropped.width==200 && cropped.height==30)
+        var sample=[UInt8](repeating:0,count:4)
+        sample.withUnsafeMutableBytes { ptr in
+            let ctx=CGContext(data:ptr.baseAddress,width:1,height:1,bitsPerComponent:8,bytesPerRow:4,
+                              space:rgb,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
+            ctx.draw(cropped,in:CGRect(x:0,y:0,width:1,height:1))
+        }
+        precondition(sample[0]>235 && sample[2]<15)
+        print("Single-window: 1×/2× metadata, negative display, resize, invalid bounds, JPEG orientation and colour passed")
         func encoded(_ image:CVPixelBuffer,_ target:Frames.Target,mode:String="auto",still:Bool=true)->Data {
             Frames.regionFrame(image,rgb:rgb,mode:mode,still:still,target:target)!
         }
@@ -222,7 +339,10 @@ struct FrameQualityTest {
         precondition(pixel[0]>250 && pixel[2]<5)
         precondition(encoded(bands,target,still:false)[32]==255)
         let source=buffer(3840,2160)
-        if CommandLine.arguments.contains("--bench") {print(benchmark())}
+        if CommandLine.arguments.contains("--bench") {
+            print("Uncongested vs sustained pressure",benchmark(pressure:true))
+            print("Focus vs scrolling",benchmark())
+        }
         if CommandLine.arguments.contains("--resume-bench") {print("Resume: "+benchmark(resuming:true))}
         let large=Frames.Target(region:rect,scope:4,rule:RenderRule())
         if CommandLine.arguments.last=="--chart" {
@@ -254,6 +374,7 @@ struct FrameQualityTest {
     }
     static func main() {
         checkPacing()
+        checkPressure()
         checkRegions()
         for detail in [false, true] {
             for still in [false, true] {

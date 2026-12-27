@@ -26,7 +26,7 @@ final class WebHost:ObservableObject {
         return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
     }
     func startTrial() {
-        guard paired,client != nil,!paused,!locked,!sharing,!choosing,!checking,trial==nil,trusted else {return}
+        guard paired,client != nil,!paused,!locked,!sharing,!choosing,!checking,mobile==nil,trial==nil,trusted else {return}
         let dialog=WebKeyboardCheck()
         trial=dialog;epoch &+= 1
         dialog.start { [weak self] in self?.stopTrial() }
@@ -48,6 +48,63 @@ final class WebHost:ObservableObject {
     @Published var fps = 0
     @Published var dropped = false
     private var now:TimeInterval { ProcessInfo.processInfo.systemUptime }
+    // The Web client can suggest a size, never create a display or select a source.
+    @Published private(set) var browserSize = CGSize.zero
+    @Published var wideScreen = false
+    @Published private(set) var mobile:PhoneScreen?
+    @Published private(set) var preparing = false
+    var screenPlan:PhoneScreenPlan {
+        PhoneScreenPlan(view:browserSize,widthFloor:wideScreen ? 980 : profiles.active.stream.phoneScreenWidth)
+    }
+    @Published private(set) var mobileApps=[NSRunningApplication]()
+    @Published private(set) var brought=[PhoneWindow]()
+    func reloadMobileApps() {
+        guard !preparing,!sharing,!choosing,trusted,!locked,let screen=mobile,screen.valid,let id=screen.display else {
+            mobileApps=[];return
+        }
+        mobileApps=PhoneWindow.choices(excluding:id)
+    }
+    func bringMainWindow(_ app:NSRunningApplication) {
+        guard let screen=mobile,!preparing,!sharing,!choosing,!paused,!locked,trusted,paired,client != nil,
+              brought.count<8,mobileApps.contains(where:{$0===app}) else {return}
+        let (item,error)=PhoneWindow.bring(app,onto:screen)
+        if let item {brought.append(item)}
+        notice=error
+        reloadMobileApps()
+    }
+    @discardableResult private func returnAll()->Bool {
+        var ok=true
+        for item in brought.reversed() where !item.restore() {ok=false}
+        brought=[]
+        return ok
+    }
+    func returnMobileWindows() {
+        guard !sharing,!choosing,!locked,!preparing,mobile != nil else {return}
+        notice=returnAll() ? "" : "部分窗口无法确认还原，请在 Mac 检查。"
+        reloadMobileApps()
+    }
+    func prepareMobile() {
+        guard paired,client != nil,!locked,!paused,!sharing,!choosing,trial==nil,mobile==nil else {return}
+        let screen=PhoneScreen(screenPlan)
+        preparing=true;mobile=screen;notice=""
+        let url=Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/PhoneDisplay")
+        screen.start(executable:url){ [weak self,weak screen] id in
+            guard let self,let screen,self.mobile===screen else {return}
+            self.preparing=false
+            if id==nil {
+                self.mobile=nil
+                self.notice="未能创建独立的高清扩展屏。请用共享窗口或共享屏幕。"
+            } else {self.reloadMobileApps()}
+            self.publish()
+        }
+    }
+    @discardableResult private func closeMobile()->Bool {
+        guard let screen=mobile else {return true}
+        let restored=returnAll()
+        mobileApps=[]
+        screen.stop();mobile=nil;preparing=false
+        return restored
+    }
     private let frames = Frames()
     private let input = DesktopInput()
     private let focus = WindowFocus()
@@ -135,6 +192,8 @@ final class WebHost:ObservableObject {
     private func focusState()->Message {
         var state=focus.state(input.bounds)
         state["partial"]=frames.requested != nil
+        state["mobileDisplay"]=sharing && mobile != nil
+        if sharing,let mobile {state["displayWidth"]=mobile.plan.width}
         return state
     }
     private func syncTarget() {
@@ -219,7 +278,8 @@ final class WebHost:ObservableObject {
     private var token = ""
     private var latest:Data?
     private var buffered:Data?
-    private var inFlight = Set<UInt32>() {
+    private struct Flight {let time:TimeInterval;let motion:Bool}
+    private var inFlight = [UInt32:Flight]() {
         didSet {
             if (oldValue.count>=2) != (inFlight.count>=2) {frames.setFull(inFlight.count>=2)}
         }
@@ -238,12 +298,14 @@ final class WebHost:ObservableObject {
     func start() {
         guard !ready else {return}
         ready = true
-        frames.frame = { [weak self] data in self?.acceptFrame(data) }
+        frames.frame = { [weak self] data,motion in self?.acceptFrame(data,motion:motion) }
+        frames.resized = { [weak self] w,h in self?.size="\(w) × \(h)" }
         frames.started = { [weak self] display,w,h in
             guard let self,self.paired,self.choosing else { self?.frames.end();return }
             self.input.select(display)
             self.size = "\(w) × \(h)"
             self.whole = display != nil
+            self.focus.dedicatedScreen=self.mobile != nil
             self.sharing = true;self.choosing = false
             self.lastAck = self.now
             self.publish()
@@ -288,10 +350,11 @@ final class WebHost:ObservableObject {
         local.expire(now);lan?.expire(now)
         if let current=lan?.lan, !LAN.available().contains(current) { toggleLAN() }
         let permission = AXIsProcessTrusted() && CGPreflightPostEventAccess()
-        if trusted != permission { trusted = permission; publish() }
+        if trusted != permission {trusted=permission;reloadMobileApps();publish()}
         if control, let client, now-client.last>4 { input.release() }
         if !trusted && trial != nil {stopTrial()}
         if control && (!trusted || !input.valid) { setControl(false) }
+        if let mobile,!preparing,!mobile.valid {stopShare("手机屏已离线或变为镜像，共享已结束")}
         if sharing && whole && !input.valid {stopShare("屏幕配置已变化，请重新选择")}
         if dropped {refreshWait()}
         if dropped && (locked || !trusted || !input.valid) && controlBeforeDrop {setControl(false)}
@@ -316,6 +379,7 @@ final class WebHost:ObservableObject {
         authorize(browser)
     }
     private func authorize(_ peer:Browser) {
+        browserSize = .zero
         token = UUID().uuidString + UUID().uuidString
         var message:Message=["type":"paired","ticket":token,"reconnectSeconds":profiles.active.reconnectMinutes*60,
                             "remainingSeconds":max(0,Int(sessionEnd-now))]
@@ -326,6 +390,7 @@ final class WebHost:ObservableObject {
     // A new authorized page is the sole owner before the old peer is
     // notified. Late frames, input, ACKs, disconnects and reads stay isolated.
     private func takeOver(_ p:Browser,grant:String?,recovering:Bool=false) {
+        if !sharing && mobile != nil {closeMobile()}
         let old=client ?? pending
         let ongoing=paired && now<sessionEnd
         let keep=ongoing && sharing && whole && input.valid && trusted &&
@@ -339,7 +404,7 @@ final class WebHost:ObservableObject {
         ownerGrant=grant;controlBeforeDrop=false;control=keep
         if !ongoing {sessionEnd=now+3600}
         epoch &+= 1
-        inFlight.removeAll();buffered=nil;lastAck=now;keyCount=0;keyReport=""
+        frames.resetBudget();inFlight.removeAll();buffered=nil;lastAck=now;keyCount=0;keyReport=""
         old?.send(["type":"ended","detail":"已由新页面接管","replaced":true])
         notice=recovering ? "已自动重连" : (ongoing ? "已切换到新页面":"")
         if keep {focus.refresh(input.bounds)}
@@ -349,9 +414,12 @@ final class WebHost:ObservableObject {
     }
     func choose(_ screen:Bool) {
         guard client != nil,paired,!locked,!sharing,!choosing,trial==nil else {return}
-        notice = "";choosing = true
+        if let mobile {
+            guard screen,!preparing,mobile.valid else {return}
+        }
+        notice = "";choosing = true;mobileApps=[]
         publish()
-        frames.choose(screen:screen)
+        frames.choose(screen:screen,requiredDisplay:mobile?.display)
     }
     func setControl(_ allowed:Bool) {
         controlBeforeDrop=false
@@ -364,11 +432,12 @@ final class WebHost:ObservableObject {
         if dropped {end(message.isEmpty ? "已停止共享":message);return}
         epoch &+= 1
         stopTrial();keyCount=0;keyReport=""
-        clearFocus();input.select(nil)
+        clearFocus();focus.dedicatedScreen=false;input.select(nil)
         frames.end()
+        let restored=closeMobile()
         sharing = false;whole = false;choosing = false;control = false;controlBeforeDrop=false
         latest = nil;buffered = nil;inFlight.removeAll();size = "";fps = 0;sent = 0
-        notice = message
+        notice = restored ? message : "扩展屏已停止，部分窗口未确认还原，请在 Mac 检查。"
         publish()
     }
     func end(_ msg:String="连接已断开") {
@@ -387,6 +456,7 @@ final class WebHost:ObservableObject {
     // Detach first. No callbacks from that transport can mutate the parked session.
     private func park(_ p:Browser) {
         guard client===p,paired,!dropped else {return}
+        if !sharing && mobile != nil {closeMobile()}
         if locked || now>=sessionEnd || choosing || trial != nil {
             end("连接已结束，请重新连接")
             return
@@ -406,6 +476,7 @@ final class WebHost:ObservableObject {
         var message:Message = ["type":"state","epoch":epoch,"sharing":sharing,"whole":whole,"control":control,
                       "choosing":choosing,"notice":notice,"trusted":trusted]
         message["checking"]=trial != nil
+        if mobile != nil && !preparing {message["mobileDisplay"]=true}
         message["focus"]=focusState()
         if control, let cursor=input.cursor {message["cursor"]=cursor}
         client?.send(message)
@@ -458,9 +529,15 @@ final class WebHost:ObservableObject {
         if op=="pause" {park(p);return}
         if ["down","wheel","move","key","text","focus","release","windows"].contains(op) {cancelProbe()}
         if op == "quality",let q=m["mode"] as? String {
+            if let w=m["vw"] as? Int,let h=m["vh"] as? Int,
+               (200...4096).contains(w),(200...4096).contains(h) {
+                browserSize=CGSize(width:w,height:h)
+            }
             p.regions=m["regions"] as? Int == 1
+            p.patches=m["patches"] as? Int == 1
+            p.scrollCopy=p.patches && m["scrollCopy"] as? Int == 1
             syncTarget()
-            frames.setQuality(q,detail:m["detail"] as? Bool == true)
+            frames.setQuality(q,detail:m["detail"] as? Bool == true,scroll:p.scrollCopy)
             return
         }
         if op=="endCheck" {stopTrial();return}
@@ -488,11 +565,18 @@ final class WebHost:ObservableObject {
                     sendFocus("窗口已变化，请重选",reply:true);return
                 }
                 let error:String?
-                if key=="sidebar" || key=="body" {
+                if mobile != nil && (key=="narrow" || key=="refit") {
+                    error=key=="narrow" ? "已按手机扩展屏布局":nil
+                } else if key=="sidebar" || key=="body" {
                     error=focus.switchChat(toSidebar:key=="sidebar",on:input.bounds,visible:m["railVisible"] as? Bool,
                                            hover:input.hover(at:),click:input.clickTitle(at:))
                 } else if key=="narrow" || key=="original" {
                     error=focus.adapt(m["ratio"] as? Double ?? 0,display:input.bounds,original:key=="original")
+                } else if key=="refit" {
+                    if m["phone"] as? Bool==true,let ratio=m["ratio"] as? Double {
+                        focus.refit(ratio,on:input.bounds)
+                    }
+                    error=nil
                 } else if key=="layout" {
                     focus.configurePhone(ratio:m["phone"] as? Bool==true ? m["ratio"] as? Double:nil,on:input.bounds)
                     error=nil
@@ -547,8 +631,14 @@ final class WebHost:ObservableObject {
             return
         }
         guard sharing,!paused else { return }
-        if op == "ack",let id = m["id"] as? UInt32,inFlight.remove(id) != nil {
-            lastAck = now;sent += 1
+        if op == "ack",let id = m["id"] as? UInt32,let entry=inFlight[id] {
+            let time=now
+            if mobile != nil {frames.acknowledgeImage(id:id,drawn:m["drawn"] as? Bool == true)}
+            if m["drawn"] as? Bool != false {
+                if entry.motion {frames.acknowledge(sent:entry.time,at:time)}
+                sent += 1
+            }
+            lastAck=time;inFlight.removeValue(forKey:id)
             if let data=buffered { buffered = nil;acceptFrame(data) }
             return
         }
@@ -575,17 +665,34 @@ final class WebHost:ObservableObject {
         if op=="down",m["press"] as? Bool == true,inspect(packet) != .allowed {return}
         if op=="down" {focus.watchPicker(packet,on:input.bounds)}
         let posted=input.handle(packet)
-        if posted && (op=="wheel" || op=="move") {frames.noteMotion()}
+        if posted && (op=="wheel" || op=="move") {
+            let vertical=op=="wheel" && abs(m["dy"] as? Double ?? 0)>abs(m["dx"] as? Double ?? 0)
+            frames.noteMotion(vertical:vertical)
+        }
         if op=="down" && !posted {focus.cancelPickerWatch()}
         if posted,op=="down",m["button"] as? Int == 0,m["count"] as? Int == 1,
            let tap=m["tap"] as? Int,tap>0 {pendingTap=packet}
     }
     // Send no more than two unacknowledged frames. A slow client only queues the latest one.
-    private func acceptFrame(_ data:Data) {
-        guard !paused,sharing || choosing else {return}
-        latest = data
-        guard sharing,!paused, let client else {return}
-        if inFlight.count>=2 { buffered = data;return }
+    @discardableResult private func acceptFrame(_ data:Data,motion:Bool=false)->UInt32? {
+        guard !paused,sharing || choosing else {return nil}
+        if let mobile,!mobile.canSend {
+            stopShare("手机屏已变化，已停止共享");return nil
+        }
+        // Dependent patches may never be cached for a reconnect or a new
+        // owner. A stale base always causes a fresh full image.
+        let base=PhonePatch.baseID(data)
+        if let base {
+            guard mobile != nil,sharing,client?.patches==true,base==seq,inFlight.isEmpty,
+                  !PhonePatch.isScroll(data) || client?.scrollCopy==true else {
+                frames.acknowledgeImage(id:base,drawn:false)
+                frames.resetBudget()
+                return nil
+            }
+        }
+        latest = base==nil ? data:nil
+        guard sharing,!paused, let client else {return nil}
+        if inFlight.count>=2 { buffered = data;return nil }
         seq &+= 1
         var packet = Data(capacity:data.count+8)
         for value in [epoch,seq] {
@@ -594,8 +701,9 @@ final class WebHost:ObservableObject {
         }
         packet.append(data)
         if inFlight.isEmpty {lastAck = now}
-        inFlight.insert(seq)
+        inFlight[seq]=Flight(time:now,motion:motion)
         client.send(packet,.binary)
+        return mobile != nil && client.patches ? seq:nil
     }
 }
 
@@ -622,7 +730,7 @@ struct Dashboard:View {
             HStack {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().frame(width:42,height:42).accessibilityHidden(true)
                 Text("PocketMac Web").font(.title2.bold())
-                Text("0.26.2").foregroundStyle(.secondary)
+                Text("0.30.0").foregroundStyle(.secondary)
                 Spacer()
                 Circle().fill(host.dropped ? Color.orange : host.sharing ? Color.green : Color.secondary).frame(width:8,height:8)
                 Text(host.locked ? "已锁屏" : host.dropped ? "已暂停" : host.sharing ? "共享中" : host.paired ? "已配对" : "等待连接").foregroundStyle(.secondary)
@@ -696,7 +804,7 @@ struct Dashboard:View {
                         Button("结束键盘测试") {host.stopTrial()}
                     } else if host.sharing {
                         HStack {
-                            Text(host.whole ? (host.focusedName.isEmpty ? "整个屏幕" : "整屏 · 聚焦 " + host.focusedName) : "单个窗口 · 只读").lineLimit(1)
+                            Text(host.whole ? (host.focusedName.isEmpty ? (host.mobile == nil ? "整个屏幕" : "手机扩展屏") : "整屏 · 聚焦 " + host.focusedName) : "单个窗口 · 只读").lineLimit(1)
                             Text(host.size).foregroundStyle(.secondary)
                             Spacer();Text("\(host.fps) fps").monospacedDigit()
                         }
@@ -710,6 +818,28 @@ struct Dashboard:View {
                         if !host.readReport.isEmpty {Text(host.readReport).font(.caption).foregroundStyle(.secondary)}
                         if !host.keyReport.isEmpty {Text(host.keyReport).font(.caption).foregroundStyle(.secondary).lineLimit(2)}
                         Button("停止共享") {host.stopShare("已停止共享")}
+                    } else if let mobile=host.mobile {
+                        Text(host.preparing ? "正在准备手机扩展屏…" : "PocketMac Mobile · \(mobile.plan.label) · 2×")
+                        if !host.preparing && host.trusted {
+                            HStack {
+                                Menu("带入主窗口"){
+                                    if host.mobileApps.isEmpty {Text("暂无可用主窗口")}
+                                    ForEach(host.mobileApps,id:\.processIdentifier) { app in
+                                        Button(app.localizedName ?? "应用"){host.bringMainWindow(app)}
+                                    }
+                                }.disabled(host.brought.count>=8).frame(maxWidth:160)
+                                Button("刷新"){host.reloadMobileApps()}.buttonStyle(.link)
+                                Spacer()
+                                if !host.brought.isEmpty {
+                                    Button("移回原屏 (\(host.brought.count))"){host.returnMobileWindows()}
+                                }
+                            }.disabled(host.choosing)
+                        }
+                        Text("可手动拖入。只选 PocketMac Mobile，整块扩展屏可见。停止时尝试还原带入的窗口。").font(.caption)
+                        HStack {
+                            Button("选择手机扩展屏") {host.choose(true)}.disabled(host.choosing || host.preparing)
+                            Button("移除扩展屏") {host.stopShare("手机扩展屏已移除")}.disabled(host.choosing)
+                        }
                     } else {
                         Text("选屏幕后可单独开启键鼠。仅共享窗口时，浏览器只读。").foregroundStyle(.secondary)
                         HStack {
@@ -717,6 +847,12 @@ struct Dashboard:View {
                             Button("共享窗口") {host.choose(false)}
                             if host.trusted {Button("网页键盘测试"){host.startTrial()}}
                         }.disabled(host.choosing || host.dropped)
+                        HStack {
+                            Button("创建手机扩展屏（实验）") {host.prepareMobile()}
+                            Text(host.screenPlan.label).font(.caption).monospacedDigit()
+                            Toggle("宽窗口",isOn:$host.wideScreen)
+                        }.disabled(host.choosing || host.dropped)
+                        Text("会临时增加一台显示器，可能引起桌面重排。飞书等可选宽窗口。").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             } else {
@@ -742,7 +878,7 @@ struct Dashboard:View {
                 .font(.caption).foregroundStyle(.secondary)
             Text("HTTP 明文传输，仅限可信局域网。请勿共享密码或敏感信息。锁屏、关闭窗口或一小时后连接结束。")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-        }.padding(22).frame(width:510,height:616)
+        }.padding(22).frame(width:510).frame(minHeight:616)
             .onChange(of:host.sharing || host.choosing || host.paired || !host.direct.enabled || host.lan == nil) { _,_ in showCode=false;invite=nil }
             .onAppear {host.start()}
             .onDisappear {host.end("主机面板已关闭");NSApp.terminate(nil)}

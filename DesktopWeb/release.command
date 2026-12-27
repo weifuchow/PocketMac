@@ -10,7 +10,9 @@ app="$package/PocketMac-Web.app"
 POCKETMAC_UNIVERSAL=1 POCKETMAC_STAGE_DIR="$package" /bin/zsh DesktopWeb/build.command --stage
 /usr/bin/lipo "$app/Contents/MacOS/PocketMacWeb" -verify_arch arm64 x86_64
 /usr/bin/codesign --verify --all-architectures --strict "$app"
-cp WindowProfiles.json MotionPresets.json LICENSE "$package/"
+/usr/bin/lipo "$app/Contents/Helpers/PhoneDisplay" -verify_arch arm64 x86_64
+/usr/bin/codesign --verify --all-architectures --strict "$app/Contents/Helpers/PhoneDisplay"
+cp WindowProfiles.json MotionPresets.json LICENSE THIRD_PARTY_NOTICES.md "$package/"
 cp DesktopWeb/QuickStart.txt "$package/README.txt"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 name="PocketMac-Web-${version}-macOS-universal.zip"

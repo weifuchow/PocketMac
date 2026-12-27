@@ -10,6 +10,8 @@ final class Browser {
     let local: Bool
     let id = UUID()
     var regions = false
+    var patches = false
+    var scrollCopy = false
     var received = 0
     var last = ProcessInfo.processInfo.systemUptime
     var bucket = ProcessInfo.processInfo.systemUptime

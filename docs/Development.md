@@ -1,6 +1,6 @@
 # 配置与开发
 
-[返回首页](../README.md)
+[返回首页](../README.md) · [Web 采集、扩展屏与手机适配评估](WebCapture.md)
 
 ## 修改手机体验
 
@@ -18,10 +18,11 @@
 
 ```sh
 python3 -I -B Tests/tune_window.py preset weak
+python3 -I -B Tests/tune_window.py stream '{"phoneScroll":false}'
 python3 -I -B Tests/tune_window.py com.apple.finder '{"minWidth":560}'
 ```
 
-`MotionPresets.json` 提供日常、弱网和原版三组预设。日常模式目标上限为 30 帧，弱网为 24 帧，实际流畅度受屏幕分辨率、网络和手机解码能力影响。
+`MotionPresets.json` 提供日常、弱网和原版三组预设。普通桌面日常模式目标上限为 30 帧，紧凑扩展屏可选 60 帧档，弱网为 24 帧，实际流畅度受屏幕分辨率、网络和手机解码能力影响。
 
 ## 离线检查
 
@@ -36,6 +37,16 @@ POCKETMAC_APP=.build/PocketMac-Web.app /bin/zsh Tests/verify-mobile.command
 
 如果根目录的主机已启动且开启局域网，可执行 `./PocketMac-Check.command`。本机端口为 HTTP 48765 和 WebSocket 48767，局域网端口为 HTTP 48766 和 WebSocket 48768。它只访问本机已有监听地址，不扫描网络。延迟数据只反映本机网络栈。真实手机手势、无线画质和系统授权需要在设备上验证。
 
+### 单独测试滚动编码
+
+这个对照测试只用程序生成的文字网格，不会创建显示器或采集桌面。详细条件和图形自检入口见[采集评估](WebCapture.md)。
+
+~~~sh
+mkdir -p .build/cache
+swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -module-cache-path .build/cache -parse-as-library DesktopWeb/Frames.swift DesktopWeb/PhonePatch.swift DesktopWeb/RenderSettings.swift Tests/ScrollBench.swift -o .build/ScrollBench
+.build/ScrollBench
+~~~
+
 ## 打包通用版
 
 执行 `./DesktopWeb/release.command`，脚本会独立编译 arm64 与 x86_64，合并并进行本地临时签名。解压回验通过后，ZIP 和 SHA-256 文件位于 `.build/releases/`。脚本不会替换已安装的主机，不会执行 Apple 公证或上传操作。
@@ -46,7 +57,7 @@ POCKETMAC_APP=.build/PocketMac-Web.app /bin/zsh Tests/verify-mobile.command
 | --- | --- |
 | `DesktopWeb/WebHost.swift`、`DirectAccess.swift` | Mac 面板、连接确认、共享状态、暂停恢复 |
 | `Sources/`、`DesktopWeb/Transport.swift` | 物理网卡选择、本地 HTTP 与 WebSocket |
-| `DesktopWeb/Frames.swift`、`RenderSettings.swift` | 屏幕帧编码和动态参数 |
+| `DesktopWeb/Frames.swift`、`PhonePatch.swift`、`RenderSettings.swift` | 屏幕帧编码和动态参数 |
 | `DesktopWeb/Focus.swift`、`WindowProfiles.swift`、`WindowReader.swift` | 窗口识别、聚焦、配置和按需阅读 |
 | `DesktopWeb/Controls.swift`、`Client/` | 输入、手机触摸、键盘与浏览器显示 |
 | `DesktopWeb/Artwork/` | 图标原稿和多尺寸 ICNS 封装 |

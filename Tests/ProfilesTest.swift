@@ -205,13 +205,19 @@ typealias Message=[String:Any]
         _=store.poll()
         let tunedStream=StreamPolicy(maxFPS:24,motionSide:1600,motionQuality:0.77,motionMs:200,refineMs:290,resumePreview:false)
         precondition(store.active.stream==tunedStream)
-        for bad:Any in [NSNull(),true,[],["fps":30],["resumePreview":1],["fastHalfScale":1],["motionMs":-1],["maxFPS":true],["maxFPS":31],
+        for bad:Any in [NSNull(),true,[],["fps":30],["slowAckMs":49],["slowSide":1921],["adaptive":1],["phonePatches":1],["phoneScroll":1],["phoneFPS":61],["phoneFPS":14],["phoneScreenWidth":1101],["resumePreview":1],["fastHalfScale":1],["motionMs":-1],["maxFPS":true],["maxFPS":31],
                         ["motionSide":4000],["motionQuality":0.98],["refineMs":100]] as [Any] {
             stream["stream"]=bad
             try JSONSerialization.data(withJSONObject:stream).write(to:url,options:.atomic)
             precondition(!store.poll() && store.active.stream==tunedStream)
         }
-        print("Stream: legacy defaults, hot updates, 12 invalid profiles retained previous values")
+        for value in [false,true] {
+            stream["stream"]=["phoneScroll":value,"phonePatches":true]
+            try JSONSerialization.data(withJSONObject:stream).write(to:url,options:.atomic)
+            _=store.poll()
+            precondition(store.active.stream.phoneScroll==value && store.active.stream.phonePatches)
+        }
+        print("Stream: legacy defaults, hot updates, scroll toggle, invalid profiles retained previous values")
         recovery.removeValue(forKey:"reconnectMinutes")
         precondition(WindowProfiles.decode(try! JSONSerialization.data(withJSONObject:recovery))?.reconnectMinutes==30)
         for minutes in [1,10,30] {

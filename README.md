@@ -21,6 +21,12 @@
 
 演示使用示例内容与界面动画，连接信息已打码。适配基于 Mac 窗口和控件布局，效果可能随应用版本、窗口宽度变化。
 
+## 源码预览 · 0.30.0
+
+想让 Mac 主屏继续工作，同时在手机上看另一个窗口，可以用实验性的「手机扩展屏」。在 Mac 上带入窗口，确认共享 PocketMac Mobile，手机浏览器就能单指滚动。只想查看一个窗口时，选「共享窗口」即可。扩展屏使用 macOS 私有接口，系统升级后可能失效。
+
+上方免编译包仍是 0.26.2。新版功能需要[从源码构建](docs/Development.md)。查看[使用步骤、采集范围与实测数据](docs/WebCapture.md)。
+
 ## 免编译安装
 
 1. [下载通用 ZIP](https://github.com/weifuchow/PocketMac/releases/download/v0.26.2/PocketMac-Web-0.26.2-macOS-universal.zip)，解压后把整个 `PocketMac` 文件夹移到「应用程序」。请保留应用旁边的两份 JSON 配置。

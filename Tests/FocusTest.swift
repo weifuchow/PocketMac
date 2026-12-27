@@ -134,6 +134,13 @@ typealias Message = [String:Any]
         precondition(WindowFocus.canRestore(reduced,reduced))
         precondition(!WindowFocus.canRestore(size,reduced))
         precondition(!WindowFocus.canRestore(CGSize(width:450,height:901),reduced))
+        func refit(_ ratio:Double,width:CGFloat=450,x:CGFloat = -1100)->CGSize? {
+            WindowFocus.refitSize(original:size,actual:reduced,current:CGRect(x:x,y:0,width:width,height:900),
+                ratio:ratio,display:CGRect(x:-1200,y:0,width:1200,height:940),rule:RenderRule())
+        }
+        precondition(refit(0.7)==CGSize(width:630,height:900))
+        precondition(refit(0.51)==nil && refit(0.65,width:500)==nil)
+        precondition(refit(0.75,x:-470)==nil && refit(.nan)==nil)
         let target=CGRect(x:0,y:0,width:500,height:840),nav=CGRect(x:40,y:100,width:22,height:22)
         let near=CGPoint(x:35,y:105)
         precondition(TouchAssist.destination(near,window:target,buttons:[nav])==CGPoint(x:51,y:111))

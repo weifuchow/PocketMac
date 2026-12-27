@@ -46,11 +46,38 @@ function client(saved=storage(),grants=storage(),start=1000){
     tick(ms){time+=ms;for(const [id,t] of [...timers])if(t.at<=time&&timers.delete(id))t.f();interval()},
     async paint(){const b=new ArrayBuffer(9);new DataView(b).setUint32(0,3);this.ws().onmessage({data:b});await new Promise(f=>setImmediate(f))}};
 }
+{
+  const {c}=client();
+  const wheel=(dy,now,x=0.5)=>c.scrollPixels({x,y:0.7,dy,dx:0,mods:0},now).dy;
+  assert.equal(Array.from({length:120},(_,i)=>wheel(0.21,i*8)).reduce((a,b)=>a+b),25);
+  assert.equal(wheel(0.25,1100),0);
+  assert.equal(wheel(0.26,1108,0.6),0);
+  assert.equal(wheel(-0.41,1116,0.6),0);
+  assert.equal(wheel(-0.11,1124,0.6),-1);
+  c.release();assert.equal(wheel(-0.28,1132,0.6),0);
+}
+{
+  const a=client(),s=a.ws();s.open();a.el('join').onclick();
+  a.c.getComputedStyle=()=>({paddingTop:'24px',paddingBottom:'20px',paddingLeft:'8px',paddingRight:'8px'});
+  s.paired();
+  const q=s.log.find(m=>m.op==='quality');
+  assert.equal(q.scrollCopy,1);assert.equal(q.patches,1);assert.equal(q.vw,374);assert.equal(q.vh,680);
+}
 async function begin(remaining,grace){
   const a=client(),w=a.ws();w.open();a.el('join').onclick();w.paired('first',remaining,grace);
   await a.paint();assert.equal(a.c.status().connection,'live');return a;
 }
 (async()=>{
+  {
+    const a=await begin();
+    for(let i=0;i<29;i++){await a.paint()}
+    a.tick(1000);
+    assert.equal(a.el('liveFPS').textContent,'30 fps');
+    assert.equal(a.el('liveRate').textContent,'0.0 Mbps');
+    a.hide();assert.equal(a.el('liveFPS').textContent,'—');
+    a.wake();a.ws().open();a.ws().paired('next');a.tick(1000);
+    assert.equal(a.el('liveP95').textContent,'—');
+  }
   for(const elapsed of [100,15000,60000,1799000]){
     const a=await begin(),w=a.ws();
     a.c.input('down');a.hide();assert.equal(w.log.at(-1).op,'pause');

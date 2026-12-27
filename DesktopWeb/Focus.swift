@@ -222,6 +222,7 @@ final class WindowFocus {
         sidebar=false;railWidth=nil;railCheck=nil
     }
     private var phoneRatio:Double?
+    var dedicatedScreen=false
     private var pendingFit=false
     private var fittingUntil:TimeInterval=0
     private var iconCache=[pid_t:String]()
@@ -359,6 +360,34 @@ final class WindowFocus {
         let width=max(CGFloat(rule.minWidth),min(CGFloat(rule.maxWidth),(old.height * max(rule.minAspect,min(rule.maxAspect,ratio))).rounded()))
         return CGSize(width:min(old.width,width),height:old.height)
     }
+    // Refit against the *original* width so that a wider split view can
+    // give space back. Never overwrite a manual Mac resize or go off-screen.
+    static func refitSize(original:CGSize,actual:CGSize,current:CGRect,ratio:Double,
+                          display:CGRect,rule:RenderRule)->CGSize? {
+        guard ratio.isFinite,ratio>0,ratio<1,canRestore(current.size,actual),
+              rule.autoFit,display.contains(current) else {return nil}
+        let next=phoneSize(original,ratio:ratio,rule:rule)
+        guard abs(next.width-current.width)>=12,display.contains(CGRect(origin:current.origin,size:next)) else {return nil}
+        return next
+    }
+    func refit(_ ratio:Double,on display:CGRect) {
+        guard let old=phoneRatio,old<1,ratio.isFinite,ratio>0,ratio<1,
+              let c=selected,ready,!sidebar,picker==nil,!pendingFit,!c.app.isTerminated,render.autoFit,
+              front==c.window.pid,resolve(c.window,order:VisibleWindow.ordered()) == .allowed else {return}
+        guard let saved=resized,let current=axRect(saved.element),Self.sameFrame(current,c.window.frame),
+              let focused=Self.focused(c.window),CFEqual(focused,saved.element),
+              axValue(saved.element,"AXFullScreen") as? Bool != true,
+              axValue(saved.element,kAXModalAttribute) as? Bool != true,
+              let next=Self.refitSize(original:saved.original,actual:saved.actual,current:current,
+                                      ratio:ratio,display:display,rule:render),
+              setSize(saved.element,next) else {return}
+        guard let after=axRect(saved.element),display.contains(after) else {
+            _=setSize(saved.element,current.size);return
+        }
+        phoneRatio=ratio
+        resized=Resized(element:saved.element,original:saved.original,actual:after.size)
+        version+=1;refresh(display)
+    }
     private func setSize(_ element:AXUIElement, _ size:CGSize) -> Bool {
         var target=size
         guard let val=AXValueCreate(.cgSize,&target) else {return false}
@@ -489,7 +518,7 @@ final class WindowFocus {
         forgetPicker()
         resetRail()
         phoneRatio=ratio.flatMap { $0.isFinite && $0>0 && $0<5 ? $0:nil }
-        pendingFit=render.autoFit && (phoneRatio ?? 1)<1 && resized==nil
+        pendingFit = !dedicatedScreen && render.autoFit && (phoneRatio ?? 1)<1 && resized==nil
         fittingUntil=now+2.0
         if !pendingFit, (phoneRatio ?? 1)>=1 {restore()}
         version+=1

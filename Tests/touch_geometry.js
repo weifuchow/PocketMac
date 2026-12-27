@@ -3,6 +3,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {layout,location,decide,padHeight,glide}=require('../DesktopWeb/Client/touch.js');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7, a+' != '+b);
+const {needsRefit}=require('../DesktopWeb/Client/touch.js');
+assert.equal(needsRefit(390,true,390,665),false);
+assert.equal(needsRefit(390,true,410,700),false);
+assert.equal(needsRefit(390,true,520,700),true);
+assert.equal(needsRefit(390,true,812,338),true);
+assert.equal(needsRefit(390,true,390,138),false);
 const dims=[[320,568],[375,667],[390,844],[393,852],[430,932],[768,1024]];
 let cases=0;
 for(const [small,big] of dims)for(const [w,h] of [[small,big-110],[big-84,small-67],[small,big-412],[big-84,small-244]]){
