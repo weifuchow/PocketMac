@@ -1,10 +1,10 @@
 # PocketMac
 
-[中文](../README.md) · [Watch the 24-second demo](https://github.com/weifuchow/PocketMac/blob/main/docs/pocketmac.mp4) · [MIT](../LICENSE)
+[中文](../README.md) · [Watch the 24-second demo](https://weifuchow.github.io/PocketMac/) · [MIT](../LICENSE)
 
 Control a Mac from a phone browser on the same trusted local network. The Swift host serves the web client directly. There is no account, mobile install, relay service or browser extension to set up.
 
-[![Animated interface walkthrough with redacted connection details](pocketmac.gif)](https://github.com/weifuchow/PocketMac/blob/main/docs/pocketmac.mp4)
+[![Animated interface walkthrough with redacted connection details](pocketmac.gif)](https://weifuchow.github.io/PocketMac/)
 
 ## Run locally
 

@@ -4,9 +4,9 @@
 <p align="center">Control your Mac from a phone browser on a trusted local network. No mobile app or relay server required.</p>
 <p align="center">macOS 15.2+　·　Swift　·　Safari　·　<a href="LICENSE">MIT</a>　·　<a href="docs/English.md">English</a></p>
 
-[![PocketMac 演示动画，点击播放完整视频](docs/pocketmac.gif)](https://github.com/weifuchow/PocketMac/blob/main/docs/pocketmac.mp4)
+[![PocketMac 演示动画，点击播放完整视频](docs/pocketmac.gif)](https://weifuchow.github.io/PocketMac/)
 
-<p align="center"><a href="https://github.com/weifuchow/PocketMac/blob/main/docs/pocketmac.mp4"><strong>▶ 观看 24 秒演示</strong></a>　·　<a href="https://raw.githubusercontent.com/weifuchow/PocketMac/main/docs/pocketmac.mp4">下载 MP4</a>　·　<a href="docs/Development.md">配置与开发</a></p>
+<p align="center"><a href="https://weifuchow.github.io/PocketMac/"><strong>▶ 观看 24 秒演示</strong></a>　·　<a href="https://raw.githubusercontent.com/weifuchow/PocketMac/main/docs/pocketmac.mp4">下载 MP4</a>　·　<a href="docs/Development.md">配置与开发</a></p>
 
 演示使用专用示例文档和界面动画。地址与配对信息已打码，画面中没有真实桌面或聊天记录。
 
